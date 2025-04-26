@@ -1,61 +1,25 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-
-// Define types for the game slice
-export interface GameState {
-  isGameStarted: boolean;
-  currentDay: number;
-  timeOfDay: 'dawn' | 'day' | 'dusk' | 'night';
-  gameEvents: string[];
-  // Add more game state properties as needed
-}
-
-// Define the initial state
-const initialState: GameState = {
-  isGameStarted: false,
-  currentDay: 1,
-  timeOfDay: 'dawn',
-  gameEvents: [],
-};
-
-// Create the game slice
-export const gameSlice = createSlice({
-  name: 'game',
-  initialState,
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { act, tick, toggleProduction, log } from "../../game/engine.ts";
+import { loadGame } from "../../game/persistence.ts";
+import type { Action, GameState } from "../../game/model.ts";
+const slice = createSlice({
+  name: "game",
+  initialState: () => loadGame(),
   reducers: {
-    startGame: (state) => {
-      state.isGameStarted = true;
+    perform: (state, action: PayloadAction<Action>) => {
+      act(state, action.payload);
     },
-    advanceTime: (state) => {
-      // Simple day/night cycle
-      switch (state.timeOfDay) {
-        case 'dawn':
-          state.timeOfDay = 'day';
-          break;
-        case 'day':
-          state.timeOfDay = 'dusk';
-          break;
-        case 'dusk':
-          state.timeOfDay = 'night';
-          break;
-        case 'night':
-          state.timeOfDay = 'dawn';
-          state.currentDay += 1;
-          break;
-      }
+    advance: (state, action: PayloadAction<number>) => {
+      tick(state, action.payload);
     },
-    addGameEvent: (state, action: PayloadAction<string>) => {
-      state.gameEvents.push(action.payload);
-      // Keep only the latest 50 events
-      if (state.gameEvents.length > 50) {
-        state.gameEvents = state.gameEvents.slice(-50);
-      }
+    toggle: (state, action: PayloadAction<string>) => {
+      toggleProduction(state, action.payload);
     },
-    resetGame: () => {
-      return initialState;
+    restore: (_state, action: PayloadAction<GameState>) => action.payload,
+    notify: (state, action: PayloadAction<string>) => {
+      log(state, action.payload, "story");
     },
   },
 });
-
-// Export actions and reducer
-export const { startGame, advanceTime, addGameEvent, resetGame } = gameSlice.actions;
-export default gameSlice.reducer; 
+export const { perform, advance, toggle, restore, notify } = slice.actions;
+export default slice.reducer;

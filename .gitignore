@@ -24,3 +24,15 @@ dist-ssr
 *.sw?
 
 .cursor
+.claude
+.codex
+temp_backup
+# Local Cloudflare runtime/auth files
+.wrangler
+.dev.vars
+.dev.vars.*
+
+# Local playtest artifacts
+.local/
+docs/testing/*-evidence/
+docs/testing/evidence/
