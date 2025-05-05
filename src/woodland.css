@@ -1588,3 +1588,470 @@ button.action-button,
     animation: none;
   }
 }
+/* Reset the old standalone line illustration's size constraints. */
+.woodland-intro {
+  max-width: none;
+  transform: none;
+  padding: 0;
+  margin: 0;
+}
+.status-panel .meter-heading > .ink-icon {
+  width: 38px;
+  height: 38px;
+  background: #a68b5240;
+  border-radius: 43% 48% 39% 48%;
+  padding: 5px;
+  box-shadow: inset 0 0 0 1px #c4aa6533;
+}
+@media (max-width: 700px) {
+  .status-panel .meter-heading > .ink-icon {
+    width: 26px;
+    height: 26px;
+    padding: 3px;
+  }
+  .woodland-intro {
+    width: 100%;
+    max-width: none;
+  }
+  .intro-expedition h1 {
+    font-size: 56px;
+  }
+  .intro-expedition .intro-copy {
+    font-size: 16px;
+  }
+}
+.goal-panel h2 {
+  color: #45321e;
+}
+.goal-panel .eyebrow {
+  color: #836741;
+}
+.panel .section-top > small,
+.fire-panel small {
+  color: #7f6241;
+}
+.intro-expedition .text-button span {
+  color: #c3a778;
+}
+.hearth-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 340px;
+  background: #1a221b;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 30px;
+}
+.hearth-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #171b15f2, transparent 88%),
+    linear-gradient(90deg, #171b1599, transparent),
+    url("/art/woodland.webp") center 66% / cover;
+  z-index: -1;
+}
+.hearth-scene.unlit::before {
+  filter: grayscale(0.9) brightness(0.6);
+}
+.hearth-scene h2 {
+  color: #f1d9aa;
+  font-size: 30px;
+}
+.panel.hearth-scene .eyebrow,
+.panel.hearth-scene .muted {
+  color: #d9c39d;
+}
+.hearth-scene .muted {
+  max-width: 590px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.hearth-scene small {
+  color: #c6ad80;
+}
+.panel.hearth-scene .section-top > small {
+  color: #d9c39d;
+}
+.hearth-scene .flame {
+  position: absolute;
+  right: 30px;
+  top: 25px;
+}
+.hearth-scene .flame .ink-icon {
+  width: 42px;
+  height: 42px;
+  color: #d59b48;
+}
+.hearth-scene .fire-track {
+  background: #c1a06430;
+  margin: 12px 0 20px;
+  height: 5px;
+}
+.hearth-scene .fire-track > div {
+  background: #cf9c50;
+}
+.hearth-scene .section-top:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  .hearth-scene {
+    min-height: 320px;
+    padding: 25px 20px;
+  }
+  .hearth-scene h2 {
+    font-size: 28px;
+  }
+  .hearth-scene .muted {
+    font-size: 13px;
+  }
+  .hearth-scene::before {
+    background-position:
+      center,
+      center,
+      52% 65%;
+  }
+  .hearth-scene .section-top:last-child {
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .hearth-scene .section-top:last-child small {
+    max-width: 130px;
+    font-size: 10px;
+  }
+  .hearth-scene .action-button {
+    font-size: 13px;
+    padding: 12px 13px;
+  }
+}
+.costs span small {
+  display: inline-block;
+  margin-left: 5px;
+  color: #a0492c;
+  font-size: 11px;
+  font-family: var(--serif);
+  font-weight: 700;
+}
+.trail-preparation {
+  padding: 15px 18px;
+  margin-top: 18px;
+  background: #b59b6e2b;
+  border-radius: 3px 8px 3px 6px;
+}
+.trail-preparation > p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #60492f;
+}
+.trail-preparation .text-button {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 13px;
+  min-height: 44px;
+}
+.tech-overview,
+.tech-overview div {
+  border-color: #8c714644;
+  color: #8c7146;
+}
+.tech-overview strong,
+.research-count {
+  color: #6a5433;
+}
+.tech-overview span {
+  color: #92764d;
+}
+.warning-text {
+  color: #a05430;
+}
+.command-message {
+  color: #986034;
+}
+/* Keep small notes legible on paper and disabled reasons readable. */
+.panel .muted,
+.definition p,
+.definition-heading > span,
+.panel-footnote,
+.empty-note,
+.panel .section-top > small,
+.map-legend,
+.map-coordinate {
+  color: #5d4934;
+}
+.panel .eyebrow,
+.goal-panel .eyebrow {
+  color: #5d432b;
+}
+.action-button:disabled {
+  opacity: 1;
+  background: #78684e;
+  color: #f0dfb8;
+}
+.action-button:disabled .action-reason {
+  color: #f2dcb4 !important;
+}
+.gather-grid .action-button:disabled {
+  background: #b39d70;
+  color: #483a27;
+}
+.gather-grid .action-button:disabled .action-reason {
+  color: #483a27 !important;
+}
+.costs span small {
+  color: #752814;
+}
+.status-panel .meter-note {
+  color: #bbae8a;
+}
+.panel .effect {
+  color: #465c30;
+}
+
+.map-journey {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 14px 17px;
+  margin: 18px 0;
+  color: #eadbbb;
+  background: #463c28;
+  border: 0;
+  border-radius: 3px 9px 4px 7px;
+  box-shadow: 2px 3px 0 #2e291c;
+  text-align: left;
+  font-family: inherit;
+}
+.map-journey small {
+  display: block;
+  color: #d4ba84;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.map-journey:hover {
+  background: #58482c;
+}
+.campaign-epilogue {
+  margin: 22px 0;
+}
+.campaign-epilogue .epilogue {
+  border-left: 3px solid #a78344;
+}
+.large-text .trail-prose {
+  font-size: 20px;
+}
+.large-text .costs span {
+  font-size: 14px;
+}
+.large-text .costs span small {
+  font-size: 13px;
+}
+.large-text .trail-panel .panel-footnote,
+.large-text .trail-preparation > p,
+.large-text .trail-option .risk {
+  font-size: 14px;
+}
+.large-text .trail-history p {
+  font-size: 16px;
+}
+
+/* Finite camp work and stories that continue after the rescue. */
+.gather-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gather-option > .action-button {
+  width: 100%;
+  flex: 1;
+}
+.gather-option > .gather-batch,
+.prepare-gathering .gather-batch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 12px;
+  background: #b29b6d;
+  color: #302c20;
+  border-radius: 3px 7px 3px 6px;
+}
+.gather-option > .gather-batch small,
+.prepare-gathering .gather-batch small {
+  color: #463a28;
+  font-size: 11px;
+}
+.gather-option > .gather-batch:disabled,
+.prepare-gathering .gather-batch:disabled {
+  background: #78684e;
+  color: #f4e6c8;
+}
+.gather-option > .gather-batch:disabled small,
+.prepare-gathering .gather-batch:disabled small {
+  color: #f4e6c8;
+}
+.camp-work h2 {
+  font-size: 27px;
+}
+.care-setting {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-top: 22px;
+}
+.care-setting h3 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.care-setting p,
+.gathering-note p {
+  color: #5d4934;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.care-setting > div {
+  flex: 1;
+}
+.care-toggle {
+  max-width: 225px;
+  min-height: 48px;
+}
+.care-toggle[aria-pressed="true"] {
+  background: #455239;
+  color: #f1dfbb;
+}
+.gathering-note {
+  margin-top: 22px;
+  padding: 18px;
+  background: #a78d5929;
+  border-radius: 4px 10px 4px 7px;
+}
+.gathering-note > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gathering-note span {
+  font-size: 12px;
+  color: #5d4934;
+}
+.gathering-note progress {
+  width: 100%;
+  height: 8px;
+  margin: 14px 0 4px;
+  accent-color: #52613d;
+}
+.care-note {
+  color: #e6d3a8;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.prepare-gathering {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.prepare-gathering .action-button {
+  flex: 1 1 120px;
+}
+.return-board {
+  padding: 28px;
+}
+.return-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.return-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: #ad915e29;
+  border-radius: 3px 10px 4px 8px;
+}
+.return-card h3 {
+  font-size: 23px;
+  margin: 0;
+}
+.return-card > p:not(.eyebrow) {
+  color: #473b2a;
+  font-size: 14px;
+  line-height: 1.9;
+  margin: 0;
+}
+.return-card .costs {
+  margin-top: auto;
+}
+.return-card .story-open,
+.return-card .action-button {
+  margin-top: auto;
+  min-height: 48px;
+}
+.return-card.resolved {
+  background: #69764a22;
+}
+.return-card > p.return-wait {
+  color: #733c24;
+  font-size: 13px;
+}
+.return-card > p.return-result {
+  color: #3f5030;
+}
+.return-result span {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.return-card .eyebrow {
+  color: #5d432b;
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .return-cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .quest-choices article p {
+    font-size: 16px;
+  }
+  .care-setting {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .care-toggle {
+    max-width: none;
+  }
+  .gathering-note > div {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .care-note {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .return-board {
+    padding: 22px 18px;
+  }
+  .return-card {
+    padding: 20px;
+  }
+  .return-card > p:not(.eyebrow) {
+    font-size: 16px;
+  }
+}
+.large-text .quest-choices article p,
+.large-text .return-card > p:not(.eyebrow),
+.large-text .care-setting p,
+.large-text .gathering-note p {
+  font-size: 18px;
+}
