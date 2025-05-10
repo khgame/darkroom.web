@@ -1340,3 +1340,1505 @@ body::before {
   border: 0;
   font-size: 11px;
 }
+/* Keep story, preparation and a selected route side by side. */
+.trail-stage {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  grid-template-rows: 60px minmax(0, 1fr) 42px;
+  width: 100%;
+  min-height: 0;
+  gap: 0 20px;
+  background: #d2bc93;
+  padding: 20px 26px;
+}
+.trail-heading {
+  grid-column: 1/3;
+}
+.trail-heading h2 {
+  font: 26px var(--serif);
+  margin: 0;
+}
+.trail-heading .eyebrow {
+  color: #6d5131;
+  margin: 0 0 3px;
+}
+.trail-stage .trail-chapters {
+  display: none;
+}
+.trail-stage .trail-scene {
+  grid-column: 1;
+  grid-row: 2;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: 4px 14px 4px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.trail-stage .trail-story {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 0 0;
+  border: 0;
+}
+.trail-stage .trail-story > h3 {
+  font: 25px var(--serif);
+  margin: 5px 0 10px;
+}
+.trail-stage .trail-prose {
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 0 0 12px;
+}
+.trail-stage .trail-options {
+  display: block;
+  margin: 10px 0;
+}
+.trail-stage .trail-option {
+  padding: 12px;
+}
+.trail-stage .trail-option h4 {
+  font: 19px var(--serif);
+  margin: 0 0 10px;
+}
+.trail-stage .trail-option .costs {
+  margin: 8px 0;
+}
+.trail-stage .trail-option .risk {
+  font-size: 12px;
+  margin: 8px 0;
+}
+.trail-stage .trail-option .action-button {
+  min-height: 46px;
+}
+.trail-stage .trail-story > .panel-footnote {
+  font-size: 11px;
+  margin: 10px 0;
+}
+.trail-stage .prepare-gathering {
+  margin: 6px 0;
+}
+.trail-stage .prepare-gathering button {
+  min-height: 40px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.trail-stage .prepare-gathering small {
+  font-size: 9px;
+}
+.trail-stage .trail-preparation {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.trail-stage .trail-preparation .button-row {
+  gap: 5px;
+}
+.trail-stage .trail-preparation .text-button {
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.trail-history-trigger {
+  grid-column: 1/3;
+  padding: 0;
+  background: none;
+  color: #695231;
+  font-size: 12px;
+  text-align: left;
+}
+.trail-tools {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.trail-tools button {
+  flex: 1;
+  min-height: 44px;
+  background: #88734425;
+  color: #574125;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.trail-stage .trail-prose {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.trail-supplies .prepare-gathering {
+  flex-wrap: wrap;
+}
+.trail-stage .trail-story {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-row: 2/4;
+  overflow: hidden;
+}
+.trail-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.trail-content > .eyebrow {
+  display: none;
+}
+.trail-tools > .action-button {
+  color: #f0dfb8;
+  background: #50452d;
+}
+.trail-tools .action-reason {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.trail-history-trigger {
+  grid-column: 1;
+  align-self: center;
+}
+.trail-complete,
+.trail-unopened {
+  grid-column: 1/3;
+  font: 20px/2 var(--serif);
+  align-self: center;
+  margin: 20px;
+}
+.discovery-toast {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  background: #e9d6acd9;
+  color: #4b3a23;
+  max-width: min(520px, 80%);
+  border-radius: 3px 12px 3px 7px;
+  box-shadow: 0 3px 12px #17201630;
+  z-index: 5;
+}
+.discovery-read {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  color: inherit;
+  background: none;
+  min-width: 0;
+  font-size: 12px;
+}
+.discovery-read > p {
+  margin: 0;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.discovery-read > span {
+  font-size: 20px;
+}
+.discovery-read small {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #745633;
+}
+.discovery-toast > button:last-child {
+  min-height: 44px;
+  min-width: 36px;
+  background: none;
+  color: #6b5130;
+  padding: 8px;
+}
+.discovery-toast ~ dialog {
+  z-index: 10;
+}
+.event-dialog .incident-panel {
+  border: 0;
+  padding: 12px 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+.event-dialog .incident-panel h2 {
+  font: 28px var(--serif);
+}
+.event-dialog .incident-panel p {
+  font: 16px/1.8 var(--serif);
+}
+.event-dialog .choice-list .action-button {
+  min-height: 58px;
+  padding: 12px;
+}
+.stage-shell .ending-panel {
+  width: 100%;
+  max-width: 800px;
+  align-self: center;
+  padding: 35px;
+  max-height: 100%;
+  overflow: auto;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.stage-shell .ending-panel h1 {
+  font-size: 40px;
+  margin: 10px 0 18px;
+}
+.stage-shell .ending-panel > p {
+  font-size: 16px;
+  line-height: 1.9;
+}
+.ending-notes {
+  padding: 8px 0;
+  background: none;
+  color: #65502a;
+  font-size: 14px;
+  min-height: 44px;
+  text-align: left;
+}
+.stage-shell .intro-expedition {
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 30px 50px;
+  display: flex;
+  align-items: center;
+}
+.stage-shell .intro-text h1 {
+  font-size: clamp(48px, 6vw, 84px);
+  margin: 12px 0 18px;
+}
+.stage-shell .intro-copy {
+  font-size: 17px;
+  line-height: 1.8;
+  margin: 14px 0;
+}
+.stage-shell .intro-note {
+  font-size: 12px;
+  margin: 18px 0 0;
+}
+.stage-shell .intro-visual {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage-shell .intro-visual img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.stage-shell .intro-legacy {
+  position: absolute;
+  bottom: 15px;
+  right: 22px;
+  color: #e4c490;
+  background: #252e22cc;
+  padding: 10px 16px;
+  min-height: 44px;
+  font-size: 12px;
+  z-index: 3;
+}
+.stage-shell button:focus-visible,
+.stage-shell select:focus-visible,
+.stage-shell a:focus-visible {
+  outline: 2px solid #b67527;
+  outline-offset: 3px;
+}
+.stage-shell .scene-hotspot:focus-visible,
+.stage-shell .hud-supplies button:focus-visible,
+.stage-shell .game-tabs button:focus-visible {
+  outline-color: #f2ca77;
+}
+.stage-shell .large-text .folio p,
+.stage-shell.large-text .folio-body p {
+  font-size: 18px;
+}
+@media (max-width: 1100px) {
+  .stage-shell {
+    padding: 0 12px;
+    grid-template-rows: 48px 62px 44px minmax(0, 1fr) 44px 52px;
+  }
+  .stage-shell .world-bar > span:nth-child(3) {
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-vital {
+    grid-template-columns: 20px 54px;
+  }
+  .hud-vital > span {
+    font-size: 9px;
+  }
+  .hud-vital .ink-icon {
+    width: 21px;
+    height: 21px;
+  }
+  .hud-vital meter {
+    width: 54px;
+  }
+  .hud-vitals {
+    gap: 5px;
+  }
+  .hud-supplies {
+    margin-left: 5px;
+  }
+  .hud-supplies button {
+    min-width: 40px;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .hud-command {
+    display: none;
+  }
+  .stage-shell .save-label {
+    display: none;
+  }
+  .camp-world {
+    right: 286px;
+  }
+  .gather-dock {
+    width: 274px;
+    padding: 18px 14px;
+    gap: 14px;
+  }
+  .scene-hotspot {
+    min-width: 124px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .scene-hotspot small {
+    font-size: 9px;
+  }
+  .scene-hotspot .ink-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .atlas-stage {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .atlas-detail {
+    padding: 14px;
+  }
+  .atlas-detail .region-detail h3 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 700px) {
+  .stage-shell {
+    padding: 0 8px;
+    padding-bottom: env(safe-area-inset-bottom);
+    grid-template-rows: 44px 80px 42px minmax(0, 1fr) 32px 54px;
+  }
+  .stage-shell.stage-intro {
+    grid-template-rows: 44px minmax(0, 1fr);
+    padding-bottom: 8px;
+  }
+  .stage-shell .site-header {
+    padding: 0 4px;
+  }
+  .stage-shell .wordmark {
+    font-size: 19px;
+  }
+  .stage-shell .wordmark small,
+  .stage-shell .command-trigger {
+    display: none;
+  }
+  .stage-shell .wordmark .mark {
+    font-size: 23px;
+  }
+  .stage-shell .header-right {
+    gap: 8px;
+  }
+  .stage-shell .header-right button {
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .stage-status {
+    display: grid;
+    grid-template-rows: 34px 44px;
+    gap: 2px;
+    align-content: center;
+    justify-items: stretch;
+  }
+  .stage-shell .world-bar {
+    width: 100%;
+    height: 34px;
+    padding: 0 6px;
+    font-size: 10px;
+    gap: 7px;
+  }
+  .stage-shell .world-bar > span:nth-child(3) {
+    max-width: none;
+    font-size: 10px;
+  }
+  .stage-shell .world-bar .clock {
+    font-size: 11px;
+  }
+  .stage-shell .world-bar .text-button {
+    min-height: 30px;
+    padding: 2px 9px;
+    font-size: 11px;
+  }
+  .survival-hud {
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+  }
+  .hud-vitals {
+    flex: 1;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .hud-vital {
+    grid-template-columns: 18px 31px;
+    grid-template-rows: 22px 4px;
+    gap: 1px 3px;
+  }
+  .hud-vital .ink-icon {
+    width: 18px;
+    height: 20px;
+  }
+  .hud-vital > span {
+    font-size: 0;
+  }
+  .hud-vital strong {
+    font-size: 14px;
+  }
+  .hud-vital meter {
+    width: 31px;
+    height: 3px;
+  }
+  .hud-vital meter::-webkit-meter-bar {
+    height: 3px;
+  }
+  .hud-supplies {
+    gap: 3px;
+    margin: 0;
+  }
+  .hud-supplies button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 10px;
+  }
+  .hud-supplies .hud-pack,
+  .hud-supplies .hud-command {
+    display: none;
+  }
+  .stage-shell .goal-panel {
+    padding: 0 4px;
+  }
+  .stage-shell .goal-panel h2 {
+    font-size: 15px;
+  }
+  .stage-shell .goal-panel p {
+    display: none;
+  }
+  .stage-shell .goal-open {
+    min-width: 64px;
+    min-height: 32px;
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .stage-guidance {
+    gap: 6px;
+  }
+  .stage-progress {
+    flex: 0 1 166px;
+  }
+  .stage-shell .task-panel .section-top {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .stage-shell .task-panel .action-button {
+    min-height: 25px;
+    font-size: 9px;
+    padding: 3px 5px;
+  }
+  .event-call {
+    min-height: 32px;
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .stage-shell .game-tabs {
+    gap: 4px;
+  }
+  .stage-shell .game-tabs button {
+    min-height: 44px;
+    padding: 0 5px;
+    font-size: 14px;
+    gap: 2px;
+    max-width: none;
+  }
+  .stage-shell .game-tabs button small {
+    display: none;
+  }
+  .stage-shell .game-tabs button span {
+    padding: 1px 3px;
+    font-size: 8px;
+  }
+  .resource-tray {
+    width: 100%;
+    flex: 1;
+    gap: 8px;
+  }
+  .resource-tray .resource-row {
+    gap: 3px;
+  }
+  .resource-tray .resource-row > span {
+    font-size: 0;
+    gap: 0;
+  }
+  .resource-tray .resource-row strong {
+    font-size: 11px;
+  }
+  .resource-tray .ink-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .resource-tray > button {
+    font-size: 10px;
+    min-height: 30px;
+  }
+  .latest-action {
+    display: none;
+  }
+  .camp-world {
+    right: 0;
+    bottom: 244px;
+  }
+  .gather-dock {
+    width: 100%;
+    height: 236px;
+    top: auto;
+    bottom: 0;
+    padding: 10px 12px;
+    gap: 8px;
+    justify-content: stretch;
+    border-radius: 3px 7px 3px 5px;
+    overflow: hidden;
+  }
+  .gather-dock .dock-heading {
+    min-height: 36px;
+  }
+  .dock-heading {
+    gap: 8px;
+  }
+  .dock-heading h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .dock-heading .eyebrow {
+    display: none;
+  }
+  .gather-dock .gather-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) {
+    min-height: 68px;
+    height: 68px;
+    padding: 6px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) > .ink-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .gather-dock .gather-option > .action-button small {
+    font-size: 8px;
+  }
+  .gather-dock .gather-option > .action-button .action-reason {
+    font-size: 8px;
+  }
+  .gather-dock .gather-option > .gather-batch {
+    min-height: 44px;
+    height: 44px;
+    padding: 5px;
+    font-size: 10px;
+  }
+  .gather-dock .gather-option > .gather-batch > small {
+    font-size: 7px;
+  }
+  .gather-dock .gather-option .action-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .camp-arrangements {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .camp-arrangements button {
+    flex: 1;
+    min-height: 44px;
+    padding: 5px 8px;
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gather-dock .page-turn {
+    position: absolute;
+    right: 10px;
+    top: 3px;
+    max-width: 174px;
+    height: 28px;
+    min-height: 28px;
+  }
+  .gather-dock .page-turn {
+    position: static;
+    height: 36px;
+    max-width: 132px;
+  }
+  .gather-dock .dock-heading > span {
+    max-width: 132px;
+  }
+  .gather-dock .page-turn button {
+    min-height: 30px;
+    min-width: 28px;
+    font-size: 17px;
+    padding: 2px 5px;
+  }
+  .gather-dock .page-turn select {
+    font-size: 9px;
+    min-height: 30px;
+  }
+  .gather-dock .page-turn button {
+    display: none;
+  }
+  .gather-dock .page-turn select {
+    min-height: 36px;
+  }
+  .dock-intro {
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 8px 0;
+  }
+  .scene-caption {
+    top: 12px;
+    left: 14px;
+  }
+  .scene-caption h1 {
+    font-size: 21px;
+    margin: 3px 0;
+  }
+  .scene-caption .eyebrow,
+  .scene-caption > span:last-child {
+    display: none;
+  }
+  .scene-hotspot {
+    min-width: 110px;
+    min-height: 44px;
+    padding: 7px 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .scene-hotspot .ink-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .scene-hotspot small {
+    display: none;
+  }
+  .hotspot-home {
+    left: 27%;
+    top: 55%;
+  }
+  .hotspot-workbench {
+    left: 80%;
+    top: 57%;
+  }
+  .hotspot-fire {
+    top: 82%;
+    min-width: 138px;
+    padding: 0;
+  }
+  .hotspot-fire .action-button {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .hotspot-fire .fire-about {
+    min-width: 30px;
+  }
+  .camp-picture > .camp-flame {
+    width: 32px;
+    height: 38px;
+  }
+  .folio {
+    padding: 16px 18px;
+  }
+  .folio-heading {
+    padding-bottom: 10px;
+  }
+  .folio-heading h2 {
+    font-size: 22px;
+  }
+  .folio-heading .eyebrow {
+    font-size: 9px;
+    margin-bottom: 3px;
+  }
+  .folio-heading .text-button {
+    min-height: 36px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .folio-body {
+    padding: 12px 0 8px;
+  }
+  .folio .definition h3 {
+    font-size: 24px;
+  }
+  .folio .definition p,
+  .folio .definition .effect {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .folio .definition .costs {
+    margin: 12px 0;
+  }
+  .folio .costs span {
+    font-size: 11px;
+  }
+  .folio .action-button {
+    font-size: 13px;
+    min-height: 46px;
+  }
+  .folio-sketch {
+    width: 70px;
+    height: 80px;
+    margin: 0 0 10px 14px;
+  }
+  .folio-sketch .ink-icon {
+    width: 46px;
+    height: 46px;
+  }
+  .page-turn {
+    gap: 7px;
+    padding-top: 6px;
+    margin-top: 5px;
+    min-height: 50px;
+  }
+  .page-turn select {
+    font-size: 13px;
+  }
+  .stage-shell .camp-book,
+  .stage-shell .story-book,
+  .stage-shell .history-book {
+    width: calc(100vw - 22px);
+    height: calc(100dvh - 38px);
+    max-height: calc(100dvh - 38px);
+    padding: 16px;
+  }
+  .stage-shell .dialog-heading h2 {
+    font-size: 23px;
+  }
+  .stage-shell .camp-book > .folio,
+  .stage-shell .story-book > .folio {
+    padding: 0;
+  }
+  .camp-book .folio-heading h2,
+  .story-book .folio-heading h2,
+  .history-book .folio-heading h2 {
+    font-size: 19px;
+  }
+  .camp-book .folio-body,
+  .story-book .folio-body {
+    padding-top: 14px;
+  }
+  .atlas-stage {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) 204px;
+    gap: 8px;
+  }
+  .atlas-canvas {
+    grid-template-rows: 32px minmax(0, 1fr) 36px;
+  }
+  .atlas-caption {
+    gap: 12px;
+    padding: 4px 12px;
+  }
+  .atlas-caption h1 {
+    font-size: 21px;
+  }
+  .atlas-caption .eyebrow {
+    font-size: 8px;
+  }
+  .atlas-tools {
+    padding: 2px 5px;
+    gap: 5px;
+  }
+  .atlas-tools button {
+    font-size: 10px;
+    min-height: 30px;
+  }
+  .atlas-tools small {
+    font-size: 8px;
+  }
+  .atlas-detail {
+    padding: 10px 12px;
+    justify-content: flex-start;
+    overflow: hidden;
+    gap: 4px;
+  }
+  .atlas-detail .region-detail h3 {
+    font-size: 21px;
+  }
+  .atlas-detail .region-detail .eyebrow,
+  .atlas-detail .region-detail > p:not(.world-consequence),
+  .map-key {
+    display: none;
+  }
+  .atlas-detail .region-detail .definition-heading {
+    margin: 0 0 7px;
+  }
+  .atlas-detail .region-detail .definition-heading > span {
+    font-size: 9px;
+  }
+  .atlas-detail .region-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0;
+  }
+  .atlas-detail .region-facts > div {
+    margin: 0;
+  }
+  .atlas-detail .region-facts small {
+    font-size: 8px;
+  }
+  .atlas-detail .region-facts p {
+    font-size: 11px;
+    line-height: 1.5;
+    margin: 3px 0 0;
+  }
+  .atlas-detail .region-detail .costs {
+    margin: 8px 0;
+  }
+  .atlas-detail .region-detail .costs span {
+    font-size: 9px;
+  }
+  .atlas-detail .region-detail > .button-row {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .atlas-detail .region-detail .action-button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .atlas-detail .region-detail .action-button small {
+    font-size: 8px;
+  }
+  .atlas-detail .world-consequence {
+    display: none;
+  }
+  .stage-shell .map-node {
+    transform: translate(-50%, -50%);
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .stage-shell .map-pin {
+    width: 23px;
+    height: 23px;
+    font-size: 12px;
+  }
+  .stage-shell .map-node-label {
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+  .special-index {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .special-index button {
+    min-height: 44px;
+    padding: 5px;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .special-index span {
+    font-size: 21px;
+  }
+  .special-index small {
+    font-size: 9px;
+  }
+  .special-leaf {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 17px;
+    margin: 12px 0;
+  }
+  .attribute-portrait {
+    height: 132px;
+  }
+  .attribute-portrait > span {
+    font-size: 76px;
+  }
+  .attribute-portrait .ink-icon {
+    width: 34px;
+    height: 34px;
+    bottom: 8px;
+    right: 0;
+  }
+  .special-leaf h3 {
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+  .special-leaf h3 strong {
+    font-size: 27px;
+  }
+  .special-leaf p {
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 6px 0;
+  }
+  .special-leaf .attribute-pips {
+    margin: 9px 0;
+  }
+  .stage-shell .character-summary {
+    font-size: 11px;
+  }
+  .stage-shell .character-presets {
+    display: flex;
+    gap: 5px;
+  }
+  .stage-shell .character-presets button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+  .stage-shell .character-presets small {
+    display: none;
+  }
+  .folio-modes button {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .journal-leaf {
+    padding: 4px 10px;
+  }
+  .journal-number {
+    font-size: 50px;
+  }
+  .journal-leaf > p {
+    font-size: 18px;
+    line-height: 1.9;
+  }
+  .trail-stage {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 12px 16px;
+    overflow: hidden;
+    gap: 0;
+  }
+  .trail-stage .trail-heading,
+  .trail-stage .trail-story,
+  .trail-history-trigger {
+    grid-column: 1;
+  }
+  .trail-heading {
+    margin-bottom: 12px;
+  }
+  .trail-heading h2 {
+    font-size: 23px;
+  }
+  .trail-stage .trail-scene {
+    display: none;
+  }
+  .trail-stage .trail-story {
+    grid-row: 2;
+    padding: 0;
+    overflow: hidden;
+  }
+  .trail-stage .trail-story > h3 {
+    font-size: 21px;
+  }
+  .trail-stage .trail-prose {
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 8px;
+  }
+  .trail-stage .trail-option {
+    padding: 10px;
+  }
+  .trail-stage .trail-option h4 {
+    font-size: 17px;
+  }
+  .trail-stage .trail-story > .panel-footnote {
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  .trail-stage .world-consequence {
+    font-size: 11px;
+    padding: 7px 10px;
+    margin: 8px 0;
+  }
+  .trail-history-trigger {
+    min-height: 40px;
+    font-size: 11px;
+  }
+  .discovery-toast {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
+  .discovery-read {
+    padding: 6px 10px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .discovery-read p {
+    max-width: 180px;
+  }
+  .discovery-read small {
+    font-size: 9px;
+  }
+  .stage-shell .ending-panel {
+    padding: 22px;
+  }
+  .stage-shell .ending-panel h1 {
+    font-size: 30px;
+  }
+  .stage-shell .ending-panel > p {
+    font-size: 14px;
+  }
+  .stage-shell .ending-panel .button-row {
+    gap: 8px;
+  }
+  .stage-shell .intro-expedition {
+    padding: 22px;
+  }
+  .stage-shell .intro-text h1 {
+    font-size: 54px;
+    margin: 9px 0 14px;
+  }
+  .stage-shell .intro-copy {
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 10px 0;
+  }
+  .stage-shell .intro-text .button-row {
+    gap: 10px;
+  }
+  .stage-shell .intro-text .primary-button {
+    font-size: 15px;
+    padding: 14px 20px;
+  }
+  .stage-shell .intro-note {
+    font-size: 11px;
+    line-height: 1.7;
+    margin: 14px 0 0;
+  }
+  .stage-shell .intro-visual {
+    opacity: 0.48;
+  }
+  .stage-shell .intro-legacy {
+    font-size: 10px;
+    min-height: 36px;
+    padding: 8px 10px;
+    bottom: 10px;
+    right: 10px;
+  }
+}
+@media (max-width: 700px) and (max-height: 740px) {
+  .camp-world {
+    bottom: 242px;
+  }
+  .gather-dock {
+    height: 234px;
+    gap: 7px;
+  }
+  .scene-caption h1 {
+    font-size: 18px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) {
+    min-height: 68px;
+    padding: 6px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) > .ink-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .stage-shell .intro-text h1 {
+    font-size: 46px;
+  }
+  .stage-shell .intro-copy {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .folio-body
+    > .definition
+    > p:not(.effect):not(.warning-text):not(.learned-stamp):not(
+      .world-consequence
+    ) {
+    display: none;
+  }
+  .folio .definition .panel-footnote {
+    display: none;
+  }
+  .folio-sketch {
+    display: none;
+  }
+  .stage-shell .folio .panel-footnote {
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  .stage-shell .character-summary {
+    font-size: 10px;
+  }
+  .stage-character .special-index {
+    display: none;
+  }
+  .stage-character .attribute-portrait {
+    height: 100px;
+  }
+  .stage-character .special-leaf {
+    margin: 10px 0;
+  }
+  .hotspot-home,
+  .hotspot-workbench {
+    top: 48%;
+  }
+  .trail-stage .trail-prose {
+    -webkit-line-clamp: 2;
+  }
+  .trail-heading {
+    margin-bottom: 6px;
+  }
+  .trail-stage .trail-heading h2 {
+    font-size: 19px;
+  }
+  .trail-stage .trail-story > h3 {
+    font-size: 19px;
+    margin: 3px 0 6px;
+  }
+  .trail-stage .trail-story > .world-consequence {
+    display: none;
+  }
+  .trail-stage .trail-option .risk {
+    margin: 5px 0;
+  }
+  .trail-stage .trail-option h4 {
+    margin-bottom: 5px;
+  }
+  .trail-stage .trail-options {
+    margin: 5px 0;
+  }
+  .trail-stage .page-turn {
+    margin: 0;
+  }
+  .trail-stage {
+    grid-template-rows: 48px minmax(0, 1fr) 32px;
+  }
+  .trail-stage .trail-content > .eyebrow,
+  .trail-stage .trail-content > .trail-prose {
+    display: none;
+  }
+  .trail-stage .trail-option .action-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .trail-stage .trail-tools {
+    margin-top: 4px;
+  }
+  .trail-history-trigger {
+    min-height: 32px;
+  }
+}
+@media (max-height: 550px) and (min-width: 701px) {
+  .stage-shell {
+    grid-template-rows: 36px 46px 34px minmax(0, 1fr) 32px 44px;
+  }
+  .stage-shell .world-bar {
+    height: 36px;
+  }
+  .stage-shell .game-tabs button {
+    min-height: 36px;
+    height: 36px;
+  }
+  .gather-dock {
+    padding: 10px;
+    gap: 7px;
+    overflow: auto;
+  }
+  .gather-dock .dock-heading h2 {
+    font-size: 17px;
+  }
+  .gather-dock .gather-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) {
+    min-height: 66px;
+    padding: 5px;
+    font-size: 10px;
+  }
+  .gather-dock .gather-option > .action-button:not(.gather-batch) > .ink-icon {
+    display: none;
+  }
+  .gather-dock .gather-option > .gather-batch {
+    min-height: 42px;
+  }
+  .gather-dock .gather-option > .gather-batch {
+    height: 44px;
+    min-height: 44px;
+  }
+  .gather-dock .gather-option .action-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .gather-dock .camp-arrangements {
+    flex-direction: row;
+  }
+  .gather-dock .camp-arrangements button {
+    font-size: 9px;
+    min-height: 32px;
+    padding: 4px;
+  }
+  .scene-caption h1 {
+    font-size: 20px;
+  }
+  .scene-caption .eyebrow,
+  .scene-caption > span:last-child {
+    display: none;
+  }
+  .scene-hotspot {
+    min-height: 42px;
+    min-width: 112px;
+    padding: 6px;
+  }
+  .scene-hotspot small {
+    display: none;
+  }
+  .hotspot-fire .action-button {
+    min-height: 42px;
+    padding: 6px;
+  }
+  .stage-shell .intro-text h1 {
+    font-size: 37px;
+    margin: 8px 0;
+  }
+  .stage-shell .intro-text h1 br {
+    display: none;
+  }
+  .stage-shell .intro-copy {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 10px 0;
+  }
+  .stage-shell .intro-note {
+    display: none;
+  }
+  .folio {
+    padding: 12px 18px;
+  }
+  .folio-heading h2 {
+    font-size: 21px;
+  }
+  .folio-body {
+    padding-top: 10px;
+  }
+  .folio-heading .eyebrow {
+    display: none;
+  }
+  .folio-heading {
+    padding-bottom: 5px;
+  }
+  .folio-heading h2 {
+    font-size: 19px;
+  }
+  .page-turn {
+    padding-top: 0;
+    margin-top: 4px;
+    min-height: 44px;
+  }
+  .special-index {
+    display: none;
+  }
+  .gather-dock {
+    grid-template-rows: 24px minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .gather-dock .dock-heading h2 {
+    font-size: 16px;
+  }
+  .atlas-stage {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .atlas-canvas {
+    grid-template-rows: 36px minmax(0, 1fr) 38px;
+  }
+  .atlas-caption h1 {
+    font-size: 19px;
+  }
+  .atlas-caption .eyebrow {
+    display: none;
+  }
+  .atlas-detail {
+    padding: 10px;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  .atlas-detail .region-detail h3 {
+    font-size: 20px;
+  }
+  .atlas-detail .region-detail .eyebrow,
+  .atlas-detail .region-detail > p,
+  .map-key {
+    display: none;
+  }
+  .atlas-detail .region-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .atlas-detail .region-facts > div {
+    margin: 5px 0;
+  }
+  .atlas-detail .region-facts p {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .atlas-detail .region-detail .costs {
+    margin: 5px 0;
+  }
+  .atlas-detail .region-detail > .button-row {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+  }
+  .atlas-detail .region-detail .action-button {
+    min-height: 44px;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .atlas-detail .region-detail .action-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .trail-stage {
+    grid-template-rows: 38px minmax(0, 1fr) 30px;
+    padding: 8px 14px;
+  }
+  .trail-stage .trail-heading h2 {
+    font-size: 19px;
+  }
+  .trail-stage .trail-content > .trail-prose,
+  .trail-stage .trail-content > .eyebrow,
+  .trail-stage .trail-content > .world-consequence {
+    display: none;
+  }
+  .trail-stage .trail-story > h3 {
+    font-size: 18px;
+    margin: 3px 0;
+  }
+  .trail-stage .trail-option {
+    padding: 7px;
+  }
+  .trail-stage .trail-option h4 {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .trail-stage .trail-option .costs {
+    margin: 3px 0;
+  }
+  .trail-stage .trail-option .risk {
+    font-size: 10px;
+    margin: 3px 0;
+  }
+  .trail-stage .trail-option .action-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .trail-stage .trail-tools button {
+    font-size: 10px;
+    min-height: 44px;
+    padding: 5px;
+  }
+  .trail-stage .trail-story > h3 {
+    display: none;
+  }
+  .trail-stage .trail-story {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) 44px;
+    gap: 5px 10px;
+  }
+  .trail-content {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .trail-stage .trail-story > .page-turn {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+  .trail-tools {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-picture > .camp-flame {
+    animation: none;
+  }
+  .camp-picture > img,
+  .camp-firelight,
+  .scene-hotspot {
+    transition: none;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 740px) {
+  .stage-character .special-leaf .eyebrow {
+    display: none;
+  }
+  .stage-character .special-leaf p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 4px 0;
+  }
+  .stage-character .folio-body > .panel-footnote {
+    font-size: 10px;
+    line-height: 1.5;
+    margin: 6px 0;
+  }
+  .stage-character .character-summary strong {
+    font-size: 22px;
+  }
+  .atlas-detail .region-detail .action-reason {
+    font-size: 8px;
+    line-height: 1.3;
+  }
+  .atlas-detail .region-detail .action-button small {
+    line-height: 1.4;
+  }
+}
