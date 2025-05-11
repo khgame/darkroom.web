@@ -1,0 +1,375 @@
+.map-materials {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 3px 10px;
+  margin-top: 5px;
+  font:
+    10px/1.5 "PingFang SC",
+    sans-serif;
+}
+.map-materials > span {
+  white-space: nowrap;
+}
+.map-materials i {
+  font-style: normal;
+  margin-left: 4px;
+}
+.map-materials .short {
+  color: #f1c9a1;
+}
+.map-materials .enough {
+  color: #c3d899;
+}
+.blueprint-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 12px;
+  color: #735330;
+}
+.blueprint-caption strong {
+  font: 17px var(--serif);
+  color: #493b26;
+}
+.blueprint-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.blueprint-material {
+  min-height: 66px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  padding: 9px 12px;
+  background: #f3e4bd80;
+  border: 1px solid #ad875c66;
+  border-radius: 3px 10px 4px 8px;
+  color: #493b26;
+  box-shadow: 0 2px 0 #8b70441a;
+}
+.blueprint-material:hover {
+  background: #fff1c9;
+  border-color: #85623e;
+}
+.blueprint-material .ink-icon {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  color: #806039;
+}
+.blueprint-material > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.blueprint-material b {
+  font: 17px var(--serif);
+}
+.blueprint-material span span {
+  font-size: 11px;
+  color: #746340;
+}
+.blueprint-material em {
+  font-style: normal;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #8a4327;
+}
+.blueprint-material.enough {
+  background: #8da57421;
+  border-color: #6f7e4959;
+}
+.blueprint-material.enough em {
+  color: #4f6434;
+}
+.blueprint-note {
+  font-size: 12px !important;
+  color: #79613e;
+  line-height: 1.7 !important;
+  margin: 10px 0 !important;
+}
+.camp-book .definition-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.camp-book .definition-bottom > .action-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+}
+.camp-book .definition-bottom .prepare-blueprint {
+  background: #e6d5a9;
+  color: #51412b;
+  border: 1px solid #91754b;
+}
+.prepare-blueprint > small {
+  display: block;
+  font-size: 10px;
+  font-weight: normal;
+}
+.prepare-blueprint[aria-pressed="true"] {
+  background: #38482e !important;
+  color: #f0e2be !important;
+}
+.planner-invitation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px dashed #a88a5c88;
+}
+.planner-invitation .ink-icon {
+  width: 30px;
+  flex-shrink: 0;
+  color: #84613e;
+}
+.planner-invitation p {
+  margin: 0;
+  flex: 1;
+  font-size: 12px;
+}
+.planner-invitation button {
+  flex-shrink: 0;
+  color: #5b6535;
+  min-height: 44px;
+  font-size: 12px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid #8e865a66;
+}
+.planner-lab {
+  margin-top: 12px;
+  padding-top: 0;
+}
+.camp-book.strategy-book .folio-heading {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+}
+.planner-steps {
+  color: #746c43;
+  font-size: 11px !important;
+  padding: 12px 0;
+  border-top: 1px dashed #a88a5c66;
+}
+.planner-method {
+  font-size: 11px;
+  color: #74603e;
+}
+.planner-method summary {
+  min-height: 32px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.planner-method p {
+  margin: 4px 0;
+}
+.blueprint-modes {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  border-bottom: 1px solid #9e845155;
+}
+.blueprint-modes button {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #7a6541;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+.blueprint-modes button[aria-pressed="true"] {
+  color: #425c31;
+  border-bottom-color: #637841;
+  background: #8f9b6820;
+}
+.planner-actions small {
+  display: block;
+  font-size: 10px;
+  font-weight: normal;
+}
+.planner-lab > p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.planner-report {
+  margin-top: 14px;
+  padding: 14px;
+  background: #ccb48222;
+  border-left: 3px solid #778449;
+}
+.report-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.report-heading span {
+  color: #79613e;
+  font-size: 10px;
+}
+.planner-report table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.planner-report th,
+.planner-report td {
+  padding: 8px 5px;
+  text-align: center;
+  border-bottom: 1px solid #9e855f33;
+}
+.planner-report th:first-child {
+  text-align: left;
+  font-weight: normal;
+}
+.planner-report p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .camp-stage .hotspot-home,
+  .camp-stage .hotspot-workbench {
+    min-width: 0;
+    width: max-content;
+    max-width: 47%;
+    padding: 7px 8px;
+    gap: 5px;
+  }
+  .camp-stage .hotspot-home {
+    left: 25%;
+  }
+  .camp-stage .hotspot-workbench {
+    left: 76%;
+  }
+  .map-materials {
+    grid-template-columns: 1fr;
+    font-size: 10px;
+    gap: 1px;
+    margin-top: 3px;
+  }
+  .scene-hotspot .map-materials > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .blueprint-grid {
+    gap: 6px;
+  }
+  .blueprint-material {
+    padding: 8px;
+    gap: 5px;
+    flex-wrap: wrap;
+    min-height: 84px;
+  }
+  .blueprint-material .ink-icon {
+    width: 21px;
+    height: 21px;
+  }
+  .blueprint-material b {
+    font-size: 15px;
+  }
+  .blueprint-material span span {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .blueprint-material em {
+    width: 100%;
+    font-size: 11px;
+    text-align: right;
+  }
+  .blueprint-caption {
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 10px;
+  }
+  .blueprint-caption strong {
+    font-size: 16px;
+  }
+  .planner-invitation {
+    flex-wrap: wrap;
+  }
+  .planner-invitation button {
+    margin-left: auto;
+  }
+  .planner-report {
+    padding: 10px;
+  }
+  .report-heading {
+    flex-wrap: wrap;
+  }
+  .camp-book .definition-bottom > .action-button {
+    min-height: 52px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 460px) and (min-width: 701px) {
+  .camp-stage .hotspot-home,
+  .camp-stage .hotspot-workbench {
+    top: 34%;
+    padding: 5px 9px;
+  }
+  .map-materials {
+    font-size: 9px;
+    margin-top: 2px;
+    gap: 0 5px;
+  }
+  .scene-hotspot .map-materials > span {
+    display: inline;
+  }
+}
+@media (max-width: 700px) and (max-height: 620px) {
+  .camp-stage .hotspot-home,
+  .camp-stage .hotspot-workbench {
+    width: 47%;
+  }
+  .camp-stage .hotspot-home {
+    top: 50%;
+  }
+  .camp-stage .hotspot-workbench {
+    top: 0;
+    transform: translate(-50%, 0);
+  }
+  .camp-stage .hotspot-home > .ink-icon,
+  .camp-stage .hotspot-workbench > .ink-icon {
+    display: none;
+  }
+  .camp-stage .hotspot-home > span,
+  .camp-stage .hotspot-workbench > span {
+    width: 100%;
+  }
+  .map-materials {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 10px;
+    line-height: 1.2;
+    gap: 2px 3px;
+  }
+  .scene-hotspot .map-materials > span {
+    display: block;
+    text-align: center;
+  }
+  .map-materials i {
+    display: block;
+    margin-left: 0;
+  }
+  .camp-stage .hotspot-fire {
+    left: 76%;
+    top: calc(100% - 23px);
+  }
+}
+.map-paid { color: #cad7a4 !important; font-size: 10px; }
+.blueprint-paid { clear: both; display: flex; align-items: center; gap: 14px; margin: 22px 0; padding: 18px; background: #82935b15; border-left: 2px solid #788754; color: #53633f; }
+.blueprint-paid > .ink-icon { width: 36px; height: 36px; }
+.blueprint-paid strong { font: 18px var(--serif); }
+.blueprint-paid p { font-size: 12px !important; margin: 6px 0 0 !important; }
