@@ -1,168 +1,67 @@
-# 小黑屋游戏 - 前端架构文档
+# 当前运行架构
 
-## 项目结构
+全部可保存的游戏状态由 `store/slices/gameSlice.ts` 唯一拥有。React组件读取它；按钮与命令提交同样的 `Action`，不维护另一份玩家、库存或游戏运行状态。
 
-```
-src/
-├── assets/         # 静态资源文件（图标、字体等）
-├── components/     # 可复用UI组件
-├── hooks/          # 自定义React Hooks
-├── layouts/        # 页面布局组件
-├── pages/          # 页面组件
-├── services/       # 业务逻辑服务
-├── slices/         # Redux状态切片
-├── store/          # Redux全局状态管理
-├── types/          # TypeScript类型定义
-└── utils/          # 工具函数
+```text
+按钮 / 命令
+    ↓ perform(Action)
+Redux game slice → engine.act / engine.tick
+    ↓                         ↑
+React界面                  runtime真实时钟
+    ↓
+persistence版本化JSON存档
 ```
 
-## 技术栈
+## 模块职责
 
-- **React 18+**: 用于构建用户界面
-- **TypeScript**: 提供静态类型检查
-- **Redux Toolkit**: 状态管理
-- **Tailwind CSS 4.0**: 样式系统
-- **Vite**: 构建和开发工具
+- `game/model.ts`：资源、行动、状态、任务、日志与跨局数据的类型。
+- `game/content.ts`：建筑、科技、地点、制作配方、事件、传承与地形的类型化配置。
+- `game/rpg-content.ts`：SPECIAL定义、旧物、科技扩展、设施、三条互斥分支故事与人物预设。
+- `game/character.ts`：等级、经验、属性修正与背包容量的纯规则。
+- `game/campaign.ts`：第二章28段故事、5组地点、互斥方案、前后选择的物资/风险修正与三个结尾。内容不会直接修改状态；执行和完成仍归引擎。
+- `game/return-stories.ts`：三条通关后回访、六种结果、接续主线选择的文本和生产/远征修正。与原有三条故事合并后共用同一执行与存档校验入口。
+- `game/commands.ts`：中英文命令解析，返回同样的Action，不执行规则。
+- `game/engine.ts`：纯规则函数。输入状态与行动/经过的秒数，不访问DOM、存储或计时器。状态更新在Redux reducer的Immer草稿中执行。
+- `game/runtime.ts`：只在有效运行时建立1秒计时器，用单调时钟累积实际经过时间；暂停、事件抉择、死亡与结局清除计时器。异常长帧单次最多结算5秒。状态变更后5秒节流保存，停止运行、隐藏、离开页面时立即保存；无变更不重复写入。
+- `game/persistence.ts`：验证存档的版本、资源边界、实体ID、任务和跨局进度；5分钟离线结算上限；老v1地形、人物、旧物、新增资源与战役字段迁移；坏档原文备份。
+- `store/`：Redux store、规则动作、生产开关、恢复与日志通知。
+- `pages/GamePage.tsx`：页面导航、键盘快捷键、弹窗和字体偏好。仅订阅运行状态、解锁、笔记数和属性点，不随秒数变化重绘整页。
+- `ui/`：营地、地图/故事、研究、人物、笔记、任务与发现回执、状态与储藏。通过 `store/hooks.ts` 订阅实际使用的值；按钮单独订阅可执行原因，数值显示按整数订阅，制作成本订阅缺料标记。
+- `ui/primitives.tsx`：同一规则按钮、材料清单与原生dialog；成本按实际整数缺口订阅，拆解产物单独显示正数；浏览器负责模态、Esc和焦点。界面本地状态只保存条目选择、弹窗和字体偏好。关闭弹窗恢复此前焦点时使用preventScroll。
+- `ui/Folio.tsx`、`ui/StageHUD.tsx`与`stage.css`：固定视口的场景、状态栏、行囊与条目册页。索引和主要操作保持可见，长正文在阅读区域内滚动；条目分页不改变游戏状态。
+- `ui/Trail.tsx`：当前可执行段落、前后选择的实际后果、缺料来源和准备入口；历史记录由存档选择推导。`ui/InkIcon.tsx`、`woodland.css`与`public/art/`提供本地手绘图形、场景和纸页；没有第二套游戏状态或渲染循环。
 
-## Tailwind CSS 4.0 规范
+## 时间与任务
 
-在2025年，我们从Tailwind CSS 3.x升级到了4.0版本，带来了以下重要变化：
+一天对应180个实际模拟秒。采集冷却、建筑/研究/远征计时都基于 `state.seconds`，暂停时不能绕过冷却。材料在开始任务时一次性扣除；完成才发放产物，重复提交不会重复创建任务。取消建设/研究/制作退回75%材料，远征和仪式不退准备成本。
 
-### 配置方式
+生产按秒结算，并按实际原料和剩余容量限制数量。产率显示与真实结算共用规则函数。天气、地形和研究修正均集中在模拟层。
 
-我们不再使用`tailwind.config.js`进行主题配置，而是采用CSS-first配置。主题配置位于`src/index.css`中：
+第一章获胜停止时钟，选择继续才打开救援旅途。每段旅途在开始时保存所选方案并一次性付费，完成时才推进段落、记录结果、发放经验与物资。取消不推进也不退旅途补给。第二章完成再次停止时钟，给予独立的一次性奖励；继续探索不会重复获得奖励。
 
-```css
-@import "tailwindcss";
+批次采集保存一种资源和绝对库存目标，使用原有采集规则与冷却。补给照料默认关闭，只在正常tick内调用已有进食/饮水行动，并保留各8份。两者共用原运行时，暂停、事件抉择、死亡与结局都停止推进，没有新增计时器。
 
-@theme {
-  --color-primary: #1a1a1a;
-  --color-primary-dark: #0d0d0d;
-  /* 其他颜色变量... */
-}
-```
+通关后的实际远征完成才记录 `returnVisits`，搜索旧物和旧发现不会替代回访。故事沿用一次性付费、互斥选择、经验和永久笔记规则；修理台的燃料折扣仍按实际输入与剩余容量限制，不能从匮乏原料获得免费电力。
 
-### 组件样式
+## 保存边界
 
-组件样式直接使用CSS变量而非`@apply`指令：
+存档是 `{ version: 1, savedAt, state }`，只含JSON数据。任务剩余时间、随机数状态、地形种子与冷却都保存。导入首先完整验证，再原子替换状态。运行中的存档恢复后暂停；已经暂停的存档不结算离线时间。
 
-```css
-/* ✅ 推荐写法 */
-.btn {
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  font-weight: 500;
-  background-color: var(--color-accent);
-  color: var(--color-text-light);
-}
+日志仅保留100条，地点发现与故事笔记跨局保留。战役保存已完成段落及其选项、开始/完成时间；只接受连续的已完成前缀，不接受未来选择或未知在途方案。旧v1存档补上尚未开始的战役，已取得归途结局的玩家可以直接继续第二章。死亡、第一章与第二章奖励各自只结算一次。旧存档的 `gathering`、`campCare`、`returnVisits` 分别迁移为空、关闭、空列表；安排的资源/目标/科技、回访的地点/章节/故事依赖一并验证。
 
-/* ❌ 不再使用 */
-.btn {
-  @apply px-4 py-2 rounded-md font-medium bg-accent text-text-light;
-}
-```
+## 调试与测试
 
-### Vite插件
+开发与隔离的playtest构建下 `window.__darkroom.getState()` 提供只读观察入口，避免热更新后调试器读到旧模块的store实例。它不暴露加资源或加速方法，正常生产构建不提供此入口。playtest仅增加只读观察，不提供执行或加速能力。
 
-我们使用`@tailwindcss/vite`插件优化构建流程：
+`npm test` 使用Node.js 24直接运行纯TypeScript模拟代码。测试覆盖规则边界、存档往返、离线/暂停、死亡与继承，以及多种人物流派、12种世界的无赠送资源完整主线/拾荒支线路线。战役测试覆盖选项顺序、前后后果、在途恢复/取消、三种结尾、命令和约一小时完整路线。运行时测试覆盖暂停、抉择、恢复和保存的生命周期。
 
-```ts
-// vite.config.ts
-import tailwindcss from '@tailwindcss/vite';
+`scripts/browser-playthrough.mjs`与`scripts/browser-hour-playthrough.mjs`分别用真实时钟操作页面按钮，执行30分钟和两章一小时浏览器回归。观察入口与页面可见时钟必须一致，不加速、不注入库存。纯模拟证明路线可达；截图和真实操作另行检验界面与运行稳定性。
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-});
-```
+本轮 `tests/camp-work.test.mjs` 覆盖有限采集、八份储备、事件冻结、替换与恢复、六种回访结果、正常资源路线和生产/风险/耗时后果。`scripts/return-playthrough.mjs` 对比12个世界的安排路线并验证回访分支；`scripts/browser-camp-work.mjs` 只读取DOM并操作真实按钮，导出普通存档作为证据。
 
-## 组件开发指南
+一屏界面沿用同一Redux状态和时钟。建设、科技、人物、主线与故事选择通过Folio固定索引/操作区；营地热点打开对应册页。事件使用原生弹窗，恢复暂停存档时可在窗口内继续，未作出选择前时钟仍冻结。新美术与火光只由现有状态和CSS驱动，不增加游戏计时器或粒子循环。
 
-### 组件结构
 
-每个组件应遵循以下结构：
+成长与等待反馈由`game/experience.ts`纯派生：条目共用内容定义和真实依赖，九段足迹提供方向，执行仍使用原引擎。`ui/Progression.tsx`保存浏览条目及当前会话的新能力回执；导入/重开重建基线。成长册暂停/恢复由GamePage管理。`ActionButton`订阅实际冷却或匹配的在途任务，`experience.css`只绘制确定进度与沙漏；暂停/事件冻结动效，减少动态效果保留读数。没有新运行时计时器。冷却新增`cooldownStarted`，每次实际采集/休息记录起点，避免敏捷变动改变已开始的显示长度；旧v1存档迁移只补显示起点并验证。
 
-```tsx
-// 导入语句
-import { useState } from 'react';
-import { useGame, useResources } from '../hooks';
-
-// 类型定义
-interface ButtonProps {
-  label: string;
-  onClick: () => void;
-  variant?: 'primary' | 'secondary';
-}
-
-// 组件实现
-export function Button({ label, onClick, variant = 'primary' }: ButtonProps) {
-  const className = variant === 'primary' ? 'btn-primary' : 'btn-secondary';
-  
-  return (
-    <button className={`btn ${className}`} onClick={onClick}>
-      {label}
-    </button>
-  );
-}
-```
-
-### 状态管理
-
-- 使用我们的类型安全Hooks访问Redux状态：
-  - `useGame()`: 访问游戏状态
-  - `usePlayer()`: 访问玩家状态
-  - `useResources()`: 访问资源状态
-
-```tsx
-// ✅ 推荐写法
-function ResourceDisplay() {
-  const { resources } = useResources();
-  // ...
-}
-
-// ❌ 避免使用泛型selector
-function ResourceDisplay() {
-  const resources = useAppSelector(state => state.resources.resources);
-  // ...
-}
-```
-
-## 后续开发计划
-
-### 近期任务
-
-1. 完成文本命令系统实现
-   - 命令解析器
-   - 命令执行器
-   - 命令历史记录
-
-2. 资源管理系统
-   - 资源获取逻辑
-   - 资源消耗机制
-   - 资源限制检查
-
-3. 游戏核心循环
-   - 日夜循环系统
-   - 事件触发机制
-   - 状态变化通知
-
-### 代码质量规范
-
-- 所有新组件必须使用TypeScript并提供适当的类型注解
-- 遵循函数式组件和Hooks范式
-- 将复杂逻辑抽取为自定义Hooks
-- 优先使用命名导出而非默认导出
-- 避免过度使用内联样式，优先使用CSS类
-
-## 性能优化指南
-
-- 使用`React.memo`包装纯展示组件
-- 使用`useCallback`和`useMemo`减少不必要的重渲染
-- 合理拆分Redux状态避免不必要的组件更新
-- 使用虚拟列表展示大量重复数据
-
-## 贡献指南
-
-1. 创建新功能前先在docs/plan.md中确认任务
-2. 所有新代码必须遵循本文档规范
-3. 重要更改应更新相关文档
-4. 提交前运行测试确保没有破坏现有功能 
+`game/planning.ts`派生蓝图缺口、可采资源和调度候选。建设备料与单资源安排互相替换，统一在原有tick内执行普通gather，每秒最多一次，到量停止，付款与开工仍由玩家明确执行。`engine.evaluatePlan`在独立JSON副本上用同一引擎测试候选，排除来客事件，取晴朗/浓雾的保守结果，不触碰实际库存、RNG或时间；18秒experiment任务统一保存、暂停与取消。采用获胜参数后更新实际备料策略和下一轮搜索起点。`ui/Construction.tsx`负责材料来源和报告，Camp仅保存册页与分页状态；核心操作在Folio固定操作区。新建设/代理字段必须有效，本轮不为它们提供旧存档迁移。机制与局限见[设计说明](../docs/intelligence-design.md)。
