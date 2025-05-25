@@ -1,54 +1,72 @@
-# React + TypeScript + Vite
+# 小黑屋
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+一款单人的荒野生存与故事游戏。点燃篝火，建立能养活自己的营地，探索三处遗迹，再循着无线电回应，把失散的人接回火边。两章完整主线面向约一小时的体验；原创手绘树林、木屋与旧纸地图承载界面，可以随时暂停、保存和继续。
 
-Currently, two official plugins are available:
+## 运行
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```sh
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+打开 http://localhost:6888 。已有依赖时无需重复安装。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Cloudflare 发布：先完成 `npx --yes wrangler@4.147.0 login`，再运行 `npm run deploy:cloudflare`。发布配置、存档迁移和移动端范围见[发布说明](docs/cloudflare.md)。
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+```sh
+npm run build          # TypeScript 检查与生产构建
+npm run lint           # 源代码静态检查
+npm test               # 游戏规则、存档与完整路线测试（Node.js 24）
+npm run test:simulation # 不同世界的主线通关时间与里程碑
+node scripts/rpg-playthrough.mjs # 12个世界的拾荒、电学与三条故事完整路线
+npm run test:hour       # 12个世界的两章救援路线，使用真实资源和生产
+npm run test:return     # 六种回访结果的自然资源路线
+npm run test:return -- --arranged # 12个世界的批次安排与原路线对比
 ```
+
+## 怎么玩
+
+- 人物有7点初始SPECIAL属性，可以逐点分配或选择拾荒者、工程师、交涉者。探索、研究、建设和故事获得经验，升级追加属性点。
+- 初始行囊有木材、食物和清水。先用3份木材点火，再采集石料，搭起避难所与工作台。
+- 地图标牌直接显示建设材料与缺口。建设册里可点击材料进入来源、按蓝图准备多种可采材料，齐料后确认开工；备料保留原来的采集间隔与消耗，随时可停止。
+- 远征林缘、河岸获得知识。研究引水、农业和伐木，让营地在你探索时继续生产。
+- 食物恢复饱食，清水恢复饮水；低于15时生命开始流失。火光保护夜间理智，休息和守夜灯可以恢复状态。
+- 工作台建成后可以安排一批采集，到库存目标即停，沿用单次采集的冷却与消耗。旅途选项可直接安排所缺材料；一次只安排一种资源。避难所提供可关闭的补给照料：饱食或饮水低于55时使用已有补给，保留各8份储备。旧存档默认关闭。
+- 研究旧物拆解后可以搜索废墟。铁盒、工装、收音机和座钟有不同的拆解产物与负重；拆解台自动处理普通旧物，珍贵物件由你决定。
+- 旧世电学解锁发电机和信号室。电力、元件和零件连接新的制作路线；河岸、旧镇和聚落故事的不同选择会改变生产和结局笔记。
+- 旧世电学与自动调节之后可研究「营地代理」。信号室提供策略推演：用3电力、2知识和18秒测试备料速度、补给与生命，采用改进后继续寻找下一轮改进。材料与推演分成两页，关键操作固定在底部。详见[建设与代理设计](docs/intelligence-design.md)。
+- 旧镇、观星台、裂隙各有一枚印记。准备好资源建成信标，再守住90秒的仪式。
+- 第一章归途完成后选择“跟随回应”。第二章沿信标小径、涨水桥头、黑松林、旧水电站与雪脊，完成28段准备、修复、救援和护送。材料不足会显示缺口、来源及研究入口；途中仍可回营采集和补给。
+- 木桥与索道改变回程物资和风险；防风外套改变雪脊伤害；电站分流改变后续供电与补给。苇的旧账、供电与最终承诺共同决定第二章的三个结尾。
+- 第二章结束后继续探索，再实际回访河岸、旧镇与观星台，开启三条后日谈。文本接续你先前的选择；六种互斥结果分别改变产水、河岸拾荒、知识生产、发电耗柴、远征理智损失或耗时。
+- 每次重开会生成不同的地形资源偏好、天气与事件。笔记和购买的命运传承保留，营地和本轮科技重新开始。
+
+游戏固定在一屏内：营地插画、状态栏、库存和底部导航保持位置。点木屋打开建设册，点工作台翻配方；建筑、科技、人物、故事和笔记按条目翻页。地图直接选择地点与行动，「翻开目标」打开对应条目；册页使用「前页／后页」翻阅，内部入口以动作文字说明。补给和休息常驻状态栏，完整行囊由库存按钮打开。长故事和较小屏幕的详细说明在独立窗口或册页内阅读，页面本身无需上下滚动。
+
+「成长册」显示九段成长足迹与61项解锁条件，条件可以直接带到相应入口。工作台建成后开放研究，信标回应后开放第二章。新能力出现时会给出可点击回执。行动冷却使用墨线、沙漏与剩余秒数；暂停和事件会一起冻结，减少动态效果设置保留静态进度。建设、配方与故事手册在阅读时停表，关闭后恢复它们创建的暂停；玩家原有的手动暂停会保留。
+
+按 `/` 或 Cmd/Ctrl+K 打开命令；Space暂停/继续（按钮保留标准键盘激活）。按钮和命令共用规则。支持 `fire`、`eat`、`drink`、`rest`、`gather 木材`、`采集木材`、`备料 木材 30`、`照料 开`、`照料 关`、`停止采集`、`build 避难所`、`research 石制工具`、`explore 林缘`、`scavenge 河岸`、`craft gear`、`trail bridge rope`、`旅途 选择一座怎样的桥`、`quest bridge-watch keepers`、`pause`、`resume`。旅途菜单和命令只允许当前可执行的段落。输入 `help` 查看帮助，上下方向键浏览命令历史。
+
+## 当前内容
+
+15类资源、13种建筑、18项科技、5张配方、6类具体旧物、7个可重复远征地点、21段地点发现、3条支线共9种互斥结果、4类可选择事件。另有第二章5组任务地点、28段连续故事、人物能力替代解法和3个收束结尾；通关后增加3条旧地回访，共6种互斥结果。任务地点属于主线旅途，尚不是新增的自由远征地图。死亡、重开、命运传承和原归途结局保留；科技逐步解锁设施与地点，生产可手动开关，缺料和储存上限会限制产出。
+
+存档自动写入当前浏览器的本地存储，运行中每5秒节流保存；暂停和离开页面时立即保存，无变化不重复写入。设置中可手动保存、导出与导入JSON。离线最多结算5分钟；重新打开后暂停等待玩家继续。无法读取的原始存档会另行备份，导入失败不会替换正在玩的进度。
+
+## 实现与验证
+
+React + TypeScript + Redux Toolkit + Vite。全部游戏状态只有一个所有者，规则与界面分离。内容数值集中在类型化的 [content.ts](src/game/content.ts)，SPECIAL、旧物与支线集中在 [rpg-content.ts](src/game/rpg-content.ts)，第二章内容与前后选择后果集中在 [campaign.ts](src/game/campaign.ts)。当前使用四张本地WebP：新木刻营地、透明人物立绘、旧纸地图和旅途树林；火光由状态驱动。中文、按钮、分页索引与原生弹窗保持DOM语义。[美术来源](public/art/README.md)。原有CSV/TOML设计资料仍保留在 `public/data/config`，当前运行时不再加载它们。
+
+- [测试与试玩](docs/testing/README.md)
+- [当前架构](src/ARCHITECTURE.md)
+- [荒野木刻手记：美术设定与交互约定](docs/art-direction.md)
+- [现代化界面：配色、层次与当前验收状态](docs/modern-interface.md)
+- [30分钟版本范围与设计取舍](docs/playable-mvp.md)
+- [这轮设计与交互约定](docs/optimization-design.md)
+- [一小时主线与手绘界面设计](docs/hour-design.md)
+- [营地安排与旧地回访设计](docs/return-design.md)
+- [一屏界面、美术与交互设计](docs/stage-design.md)
+- [成长解锁与行动反馈设计](docs/experience-design.md)
+- [长篇战役内容目标，尚未实现](game_design/00_core/campaign.md)
+
+这是浏览器本地的单人两章版本。“8小时主线＋一周以上开放世界”仍是后续内容目标，当前尚未达到；时长以实际路径与试玩记录验收。
