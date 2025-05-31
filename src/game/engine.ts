@@ -5,6 +5,10 @@ import {
   packWeight,
   rank,
 } from "./character.ts";
+import {
+  PEOPLE, JOBS, WELCOME, beds, jobAvailable, population,
+  shifts, townName, upgradeReady, waiting,
+} from "./settlement.ts";
 import { JUNK, LOOT, SPECIAL } from "./rpg-content.ts";
 import {
   INITIAL_POLICY,
@@ -109,6 +113,7 @@ export function createGame(meta?: Meta, seed = 20261002): GameState {
     fire: 0,
     lit: false,
     buildings: {},
+    residents: {},
     technologies: [],
     discoveries: {},
     disabled: [],
@@ -247,7 +252,7 @@ export function exploreRisk(s: GameState, id: string) {
       effects.sanity,
   };
 }
-export function production(s: GameState): Cost {
+function facilities(s: GameState): Cost {
   const enabled = (id: string) =>
     s.disabled.includes(id) ? 0 : s.buildings[id] || 0;
   const efficiency =
@@ -258,7 +263,7 @@ export function production(s: GameState): Cost {
   if (enabled("collector"))
     rates.water =
       enabled("collector") *
-      6 *
+      (s.buildings.cistern ? 9 : 6) *
       efficiency *
       (s.weather === "rain" ? 2 : 1) *
       (s.quests["river-help"] === "unite"
@@ -267,20 +272,21 @@ export function production(s: GameState): Cost {
           ? 1.1
           : 1) *
       effects.water;
+  const harvest = (s.buildings.terrace ? 6 : 4) * efficiency;
   const gardens = Math.max(
     0,
     Math.min(
       enabled("garden"),
       s.resources.water / (2 / 60),
-      (CAPS.food - s.resources.food) / ((4 * efficiency) / 60),
+      (CAPS.food - s.resources.food) / (harvest / 60),
     ),
   );
   if (gardens > 0) {
-    rates.food = gardens * 4 * efficiency;
+    rates.food = gardens * harvest;
     rates.water = (rates.water || 0) - gardens * 2;
   }
   if (enabled("woodcutter"))
-    rates.wood = enabled("woodcutter") * 8 * efficiency;
+    rates.wood = enabled("woodcutter") * (s.buildings.sawmill ? 12 : 8) * efficiency;
   const kilns = Math.max(
     0,
     Math.min(
@@ -343,6 +349,21 @@ export function production(s: GameState): Cost {
   }
   return rates;
 }
+export function residentWork(s: GameState) {
+  return shifts(s, CAPS, facilities(s));
+}
+
+export function production(s: GameState): Cost {
+  const rates = facilities(s);
+  if (!Object.keys(s.residents).length) return rates;
+  const work = shifts(s, CAPS, rates);
+  for (const [id, rate] of Object.entries(work.rates)) {
+    const key = id as Resource;
+    rates[key] = (rates[key] || 0) + rate;
+  }
+  return rates;
+}
+
 export function questAvailable(s: GameState, id: string): boolean {
   const q = ALL_QUESTS.find((q) => q.id === id);
   const revisit = RETURN_STORIES.some((q) => q.id === id);
@@ -367,6 +388,20 @@ function outputsFit(s: GameState, output: Cost): boolean {
   );
 }
 export function actionReason(s: GameState, action: Action): string | null {
+  if (action.type === "welcome" || action.type === "assign") {
+    if (!["playing", "paused"].includes(s.status)) return "先开始或继续旅程";
+    if (s.event) return "先回应眼前的事件";
+    if (!s.buildings.shelter) return "先建避难所";
+    const person = PEOPLE.find((p) => p.id === action.id);
+    if (!person || !person.met(s)) return "还没有遇见这位来客";
+    if (action.type === "assign") {
+      if (!s.residents[person.id]) return "先邀请入住";
+      return jobAvailable(s, action.job) ? null : "岗位尚未开放";
+    }
+    if (s.residents[person.id]) return "已经入住";
+    if (population(s) >= beds(s)) return "床位已满，先升级避难所";
+    return canAfford(s, WELCOME) ? null : "入住需要食物和清水各2份";
+  }
   if (action.type === "stop-construction")
     return s.construction?.active ? null : "没有进行中的备料";
   if (action.type === "prepare-build" || action.type === "deploy-plan") {
@@ -582,6 +617,7 @@ export function actionReason(s: GameState, action: Action): string | null {
       .join("、")}`;
   if (action.type === "build") {
     const building = BUILDINGS.find((d) => d.id === action.id)!;
+    if (!upgradeReady(s, building)) return "先满足升级所需的设施与人口";
     if ((s.buildings[action.id] || 0) >= building.max) return "已经建成";
   }
   if (action.type === "research" && s.technologies.includes(action.id))
@@ -626,6 +662,10 @@ export function taskLabel(task: Task): string {
         : task.kind === "explore"
           ? ZONES
           : RECIPES;
+  if (task.kind === "build") {
+    const plan = BUILDINGS.find((b) => b.id === task.id);
+    if (plan?.upgrade) return "升级" + plan.name;
+  }
   const prefix = {
     build: "建造",
     research: "研究",
@@ -747,6 +787,22 @@ export function act(s: GameState, action: Action): void {
     return;
   }
   switch (action.type) {
+    case "welcome": {
+      const person = PEOPLE.find((p) => p.id === action.id)!;
+      pay(s, WELCOME);
+      s.residents[person.id] = "wood";
+      const text = `${person.name}住了下来，先去伐木。可在人口册换岗。${townName(s)} · 人口 ${population(s)}/${beds(s)}`;
+      log(s, text, "good", "milestone");
+      journal(s, text);
+      return;
+    }
+    case "assign": {
+      s.residents[action.id] = action.job;
+      const job = JOBS.find((j) => j.id === action.job)!;
+      const person = PEOPLE.find((p) => p.id === action.id)!;
+      log(s, `${person.name} · ${job.name}。`, "action");
+      return;
+    }
     case "prepare-build":
       s.construction = { id: action.id, active: true };
       s.gathering = null;
@@ -1122,6 +1178,10 @@ function finishTask(s: GameState, task: Task): void {
       s.buildings[task.id] = (s.buildings[task.id] || 0) + 1;
       experience(s, 12);
       const building = BUILDINGS.find((d) => d.id === task.id)!;
+      if (task.id === "shelter") {
+        log(s, "避难所建成。阿禾在门外等你。打开人口册，给她留一张床。", "story", "milestone");
+        return;
+      }
       log(s, `${building.name}建成。${building.effect}。`, "good", "milestone");
       if (task.id === "garden")
         journal(s, "第一片菜园。建设的意义，是让明天不必重复今天的艰难。");
@@ -1163,6 +1223,7 @@ function finishTask(s: GameState, task: Task): void {
     case "explore": {
       const zone = ZONES.find((z) => z.id === task.id)!;
       const visits = s.discoveries[zone.id] || 0;
+      const before = waiting(s);
       s.discoveries[zone.id] = visits + 1;
       changeResources(s, zone.rewards);
       experience(s, visits < 3 ? 12 : 3);
@@ -1194,6 +1255,11 @@ function finishTask(s: GameState, task: Task): void {
         "story",
         "discovery",
       );
+      const guest = waiting(s).find((p) => !before.includes(p));
+      if (guest) {
+        const tip = population(s) >= beds(s) ? "先给避难所添床位。" : "在人口册邀请入住。";
+        log(s, `${zone.name}遇到了${guest.name}。${tip}`, "story", "milestone");
+      }
       const revisit = RETURN_STORIES.find((q) => q.zone === zone.id);
       if (
         s.campaign.step === TRAIL.length &&
@@ -1503,6 +1569,26 @@ export function nextGoal(s: GameState): {
       action: `trail:${step.id}`,
     };
   }
+  if (s.buildings.shelter && !s.buildings.workbench && population(s) === 1)
+    return {
+      title: "第一位来客 · 阿禾",
+      text: "留出2食物、2清水，请她帮忙备木。也可先建工作台。",
+      tab: "camp", action: "town",
+    };
+  // A side path appears at its point of use. Further main-story progress
+  // clears it even if the player chooses to keep a solo camp.
+  const guest = waiting(s)[0];
+  if (s.buildings.workbench && population(s) === 2 && guest &&
+      !s.buildings.loft && !s.buildings.collector)
+    return {
+      title: "给来客添两张床", text: "工作台可以加工木梁。升级避难所，让人口上限从2增至4。",
+      tab: "camp", action: "build:loft",
+    };
+  if (s.buildings.loft && population(s) === 2 && guest && !s.buildings.garden)
+    return {
+      title: `邀请${guest.name}入住`, text: "阁楼有了空床。安排一位居民在工作台研习，持续积累知识。",
+      tab: "camp", action: "town",
+    };
   const steps: {
     type: "fire" | "build" | "research" | "explore" | "ritual";
     id: string;
@@ -1665,6 +1751,12 @@ export function nextGoal(s: GameState): {
             ? !s.discoveries[step.id]
             : !s.ending,
   );
+  if (step?.type === "research" && !s.discoveries.forest &&
+      s.resources.knowledge < (TECHNOLOGIES.find((t) => t.id === step.id)?.cost.knowledge || 0))
+    return {
+      title: "去林缘寻找知识", text: "带上1食物和1清水。沿着树上的刻痕，找找谁曾走过这里。",
+      tab: "explore", action: "explore:forest",
+    };
   return step
     ? {
         title: step.title,

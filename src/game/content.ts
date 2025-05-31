@@ -1,3 +1,4 @@
+import { UPGRADES } from "./settlement.ts";
 import { RPG_BUILDINGS, RPG_RECIPES, RPG_TECHNOLOGIES } from "./rpg-content.ts";
 import type {
   Building,
@@ -198,6 +199,7 @@ export const BUILDINGS: Building[] = [
     requires: ["resonance"],
     max: 1,
   },
+  ...UPGRADES,
 ];
 export const TECHNOLOGIES: Technology[] = [
   ...RPG_TECHNOLOGIES,

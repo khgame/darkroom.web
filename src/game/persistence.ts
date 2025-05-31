@@ -1,3 +1,4 @@
+import { PEOPLE, UPGRADES, beds, jobAvailable, population, upgradeReady } from "./settlement.ts";
 import { createCharacter } from "./character.ts";
 import { TRAIL, createCampaign } from "./campaign.ts";
 import { JUNK, SPECIAL } from "./rpg-content.ts";
@@ -50,6 +51,7 @@ export function parseSave(text: string): Envelope {
   if (s.junk === undefined) s.junk = {};
   if (s.quests === undefined) s.quests = {};
   if (s.campaign === undefined) s.campaign = createCampaign();
+  if (s.residents === undefined) s.residents = {};
   if (s.gathering === undefined) s.gathering = null;
   if (s.campCare === undefined) s.campCare = false;
   if (s.returnVisits === undefined) s.returnVisits = [];
@@ -265,6 +267,12 @@ export function parseSave(text: string): Envelope {
       !(s.buildings as Record<string, number>).radio)
   )
     throw new Error("代理能力尚未解锁");
+  const town = s as unknown as GameState;
+  if (!record(s.residents) || population(town) > beds(town) ||
+      !Object.entries(town.residents).every(([id, job]) =>
+        PEOPLE.some((p) => p.id === id && p.met(town)) && jobAvailable(town, job)) ||
+      UPGRADES.some((b) => town.buildings[b.id] && !upgradeReady(town, b)))
+    throw new Error("人口、岗位或升级条件无效");
   if (s.construction !== null) {
     const order = s.construction;
     if (
@@ -385,6 +393,11 @@ export function parseSave(text: string): Envelope {
       !lists[task.kind as keyof typeof lists].some((d) => d.id === task.id)
     )
       throw new Error("行动类型无效");
+    if (
+      task.kind === "build" && UPGRADES.some((b) => b.id === task.id &&
+        (town.buildings[b.id] || !upgradeReady(town, b) || task.total !== b.seconds))
+    )
+      throw new Error("在建升级无效");
     if (
       task.kind === "trail" &&
       (!TRAIL[campaign.step as number] ||

@@ -11,6 +11,12 @@ import { TRAIL } from "./campaign.ts";
 import { ALL_QUESTS } from "./return-stories.ts";
 export function commandAction(text: string): Action | null {
   const [verb, argument, choiceId] = text.trim().toLowerCase().split(/\s+/);
+  if (["build", "建造", "升级"].includes(verb) && argument) {
+    const name = text.trim().slice(verb.length).trim().replace(/\s+/g, "");
+    const plan = BUILDINGS.find((b) =>
+      b.upgrade && (b.id === argument || b.name.replace(/\s+/g, "") === name || b.name.endsWith("· " + name)));
+    if (plan) return { type: "build", id: plan.id };
+  }
   if (["batch", "备料"].includes(verb)) {
     const id = RESOURCES.find(
       (r) => r === argument || RESOURCE_NAMES[r] === argument,

@@ -112,7 +112,9 @@ export interface Intelligence {
   policy: PlannerPolicy;
   report: PlannerReport | null;
 }
+export type Job = "rest" | "wood" | "stone" | "water" | "food" | "knowledge";
 export interface GameState {
+  residents: Record<string, Job>;
   version: 1;
   status: Status;
   seconds: number;
@@ -159,6 +161,7 @@ export interface Definition {
   requires?: string[];
 }
 export interface Building extends Definition {
+  upgrade?: { base: string; needs: string[]; population: number };
   effect: string;
   max: number;
 }
@@ -198,6 +201,8 @@ export type Action =
         | "cancel"
         | "continue";
     }
+  | { type: "welcome"; id: string }
+  | { type: "assign"; id: string; job: Job }
   | { type: "gather"; id: Resource }
   | { type: "gather-plan"; id: Resource; target: number }
   | { type: "stop-gathering" }

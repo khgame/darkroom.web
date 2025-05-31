@@ -6,6 +6,7 @@ import {
   TECHNOLOGIES,
   ZONES,
 } from "./content.ts";
+import { population } from "./settlement.ts";
 import { TRAIL } from "./campaign.ts";
 import { RETURN_STORIES } from "./return-stories.ts";
 import { QUESTS } from "./rpg-content.ts";
@@ -102,6 +103,11 @@ export function possibilities(s: GameState): Possibility[] {
       [fire, building("workbench")],
     ),
     entry(
+      "town", "人口与分工", "生活", "shelter",
+      "为来客安排住处和岗位。人口增长后，升级住宅与生产设施。",
+      "camp", "town", [fire, building("shelter")],
+    ),
+    entry(
       "care",
       "火边留饭水",
       "生活",
@@ -190,11 +196,13 @@ export function possibilities(s: GameState): Possibility[] {
         `build:${b.id}`,
         b.name,
         "设施",
-        b.id,
+        b.upgrade?.base || b.id,
         b.effect,
         "camp",
         `build:${b.id}`,
-        [fire, ...(b.requires || []).map(tech)],
+        [fire, ...(b.requires || []).map(tech),
+          ...(b.upgrade?.needs || []).map(building),
+          ...(b.upgrade ? [{ name: `人口达到${b.upgrade.population}人`, met: population(s) >= b.upgrade.population, tab: "camp", action: "town" }] : [])],
         (s.buildings[b.id] || 0) >= b.max,
       ),
     ),
@@ -291,7 +299,7 @@ export function footsteps(s: GameState): Footstep[] {
       name: "有门可关",
       icon: "shelter",
       text: "给第一个夜晚留一处能躲雨的地方。",
-      reward: "自动补给、更好的休息与夜间庇护",
+      reward: "招待来客、分配岗位、自动补给与夜间庇护",
       done: !!s.buildings.shelter,
       target: "build:shelter",
     },

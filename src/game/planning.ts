@@ -1,3 +1,4 @@
+import { upgradeReady } from "./settlement.ts";
 import { BUILDINGS, GATHER, requirementsMet } from "./content.ts";
 import type { GameState, PlannerPolicy, Resource } from "./model.ts";
 
@@ -31,6 +32,7 @@ export function blueprintAvailable(s: GameState, id: string): boolean {
   return (
     !!b &&
     s.lit &&
+    upgradeReady(s, b) &&
     requirementsMet(s.technologies, b.requires) &&
     (s.buildings[id] || 0) < b.max
   );
