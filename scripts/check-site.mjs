@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
+import { act, createGame, tick } from "../src/game/engine.ts";
+import { serializeSave } from "../src/game/persistence.ts";
+
+// Play up to the first visitor, then exercise the old save format through
+// the same import control a returning player uses. Never grant inventory.
+function shelterSave() {
+  const state = createGame(undefined, 42);
+  act(state, { type: "start" });
+  act(state, { type: "fire" });
+  act(state, { type: "prepare-build", id: "shelter" });
+  tick(state, 40);
+  act(state, { type: "build", id: "shelter" });
+  tick(state, 10);
+  assert.equal(state.buildings.shelter, 1);
+  act(state, { type: "pause" });
+  delete state.residents;
+  return Buffer.from(serializeSave(state));
+}
 
 // Pass a deployment path for the local build, or the full URL of a live site.
 const target = process.argv[2] ?? "/";
@@ -28,7 +46,7 @@ async function checkGame(browser, url, width, height) {
   page.setDefaultTimeout(12000);
 
   async function activate(selector) {
-    const control = page.locator(selector);
+    const control = typeof selector === "string" ? page.locator(selector) : selector;
     if (touch) await control.tap();
     else await control.click();
     assert.deepEqual(await page.evaluate(() => [scrollX, scrollY]), [0, 0]);
@@ -60,6 +78,22 @@ async function checkGame(browser, url, width, height) {
     await activate("[data-tab=camp]");
     await activate("[data-action=resume]");
     await page.locator("[data-action=pause]").waitFor();
+    await activate(page.getByRole("button", { name: "设置与存档" }));
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "shelter.json", mimeType: "application/json", buffer: shelterSave(),
+    });
+    await page.getByText("存档已导入。关闭设置后可继续。").waitFor();
+    await activate("dialog .dialog-heading button");
+    await activate(".goal-open");
+    await activate('[data-action="welcome:he"]');
+    const job = page.getByLabel("安排阿禾的岗位");
+    await job.selectOption("stone");
+    await activate("dialog .dialog-heading button");
+    await page.reload();
+    await activate("[data-camp-view=town]");
+    assert.equal(await job.inputValue(), "stone");
+    await activate('[data-plan="loft"]');
+    await page.locator('[data-action="build:workbench"]').waitFor();
     assert.deepEqual(errors, []);
     console.log(`Passed ${width}x${height} ${url.href}`);
   } finally {

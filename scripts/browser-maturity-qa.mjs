@@ -23,11 +23,11 @@ export async function inspectMaturity(page, directory, dialogs=false, only=null)
   const results=[];
   for(const view of maturityViews) {
     await setViewport(page,view);
-    const cases=(dialogs?['construction','craft','fire','inventory','growth']:['camp','explore','research','character','trail','journal']).filter(name=>!only||only.includes(name));
+    const cases=(dialogs?['construction','craft','fire','inventory','growth','town']:['camp','explore','research','character','trail','journal']).filter(name=>!only||only.includes(name));
     for(const name of cases) {
       if(dialogs) {
         await clickVisible(page,'[data-tab=camp]');
-        const open={construction:'[data-camp-view=build]',craft:'[data-camp-view=craft]',fire:'.fire-about',inventory:'[aria-label="查看完整行囊"]',growth:'.growth-trigger'}[name];
+        const open={construction:'[data-camp-view=build]',craft:'[data-camp-view=craft]',fire:'.fire-about',inventory:'[aria-label="查看完整行囊"]',growth:'.growth-trigger',town:'[data-camp-view=town]'}[name];
         await clickVisible(page,open);
         await page.waitForFunction(()=>!!document.querySelector('dialog[open]'));
       } else {
@@ -35,7 +35,9 @@ export async function inspectMaturity(page, directory, dialogs=false, only=null)
         await page.waitForFunction(name=>document.querySelector(`[data-tab="${name}"]`).hasAttribute('aria-current'),name);
       }
       const result=await page.evaluate(({name,dialogs})=>{
-        const selector=dialogs?'dialog[open] .dialog-heading button,dialog[open] .folio-actions button,dialog[open] .page-turn button,dialog[open] .page-turn select,dialog[open] .growth-footprints button':'.site-header button,.world-bar button,.hud-supplies button,.goal-open,.task-panel button,.game-tabs button,.scene-hotspot,.gather-dock button,.camp-footprint button,.map-node,.atlas-detail .button-row button,.folio-actions button,.folio > .page-turn button,.folio > .page-turn select,.trail-tools button';
+        const selector=dialogs?'dialog[open] .dialog-heading button,dialog[open] .folio-actions button,dialog[open] .page-turn button,dialog[open] .page-turn select,dialog[open] .growth-footprints button':'.town-trigger,.site-header button,.world-bar button,.hud-supplies button,.goal-open,.task-panel button,.game-tabs button,.scene-hotspot,.gather-dock button,.camp-footprint button,.map-node,.atlas-detail .button-row button,.folio-actions button,.folio > .page-turn button,.folio > .page-turn select,.trail-tools button';
+        const town=document.querySelector('dialog[open] .town');
+        if (name === 'town' && (!town || town.scrollWidth > town.clientWidth + 1)) throw Error("Population ledger overflows");
         const clipped=[...document.querySelectorAll(selector)].filter(b=>{
           const r=b.getBoundingClientRect();if(!r.width||!r.height)return false;
           if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)return true;
