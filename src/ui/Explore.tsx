@@ -266,7 +266,7 @@ export function Explore({
         </div>
         <div className="world-map" role="group" aria-label="荒野地图">
           <div className="atlas-plane">
-          <img className="map-art" src="/art/map.webp" alt="" />
+          <img className="map-art" src={`${import.meta.env.BASE_URL}art/map.webp`} alt="" />
           <svg className="atlas-route" viewBox="0 0 720 390" preserveAspectRatio="none" aria-hidden="true" data-travel={!!task && ["explore", "scavenge"].includes(task.kind) || undefined} data-frozen={frozen || undefined}>
             <path d={`M55 310 Q${routeX * .45} ${routeY + 75} ${routeX} ${routeY}`} />
             <circle cx="55" cy="310" r="5" />

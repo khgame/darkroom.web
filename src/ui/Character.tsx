@@ -50,7 +50,7 @@ export function Character() {
       </div>
       <article className="special-leaf">
         <div className="attribute-portrait" aria-hidden="true">
-          <img src="/art/survivor-woodcut-v1.webp" alt="" width="480" height="720" />
+          <img src={`${import.meta.env.BASE_URL}art/survivor-woodcut-v1.webp`} alt="" width="480" height="720" />
         </div>
         <div>
           <p className="eyebrow attribute-caption"><InkIcon id={a.id} /> SPECIAL / {a.letter}</p>

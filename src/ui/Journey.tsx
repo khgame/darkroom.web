@@ -373,7 +373,7 @@ export function Intro({ character }: { character: () => void }) {
         </p>
       </div>
       <div className="intro-visual woodland-intro" aria-hidden="true">
-        <img src="/art/camp-woodcut-v3.webp" alt="" fetchPriority="high" />
+        <img src={`${import.meta.env.BASE_URL}art/camp-woodcut-v3.webp`} alt="" fetchPriority="high" />
         <span className="intro-caption">火边，终究会有人。</span>
       </div>
       {runs > 0 && (

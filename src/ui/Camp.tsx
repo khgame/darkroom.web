@@ -498,7 +498,7 @@ export function Camp({
     >
       <div className="camp-world">
         <div className="camp-picture" aria-hidden="true">
-          <img src="/art/camp-woodcut-v3.webp" alt="" fetchPriority="high" />
+          <img src={`${import.meta.env.BASE_URL}art/camp-woodcut-v3.webp`} alt="" fetchPriority="high" />
           <div className="camp-vignette" />
           <div className="camp-firelight" />
           <svg className="camp-flame" viewBox="0 0 50 60">
