@@ -114,7 +114,7 @@ export const BUILDINGS: Building[] = [
     id: "workbench",
     name: "工作台",
     description: "平整的石面与一套简陋工具，足以让想法成为实物。",
-    effect: "开启科技研究与制作",
+    effect: "开启科技研究、制作与个人自动采集",
     cost: { wood: 16, stone: 8 },
     seconds: 12,
     max: 1,

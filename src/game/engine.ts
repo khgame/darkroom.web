@@ -427,14 +427,14 @@ export function actionReason(s: GameState, action: Action): string | null {
       : "余下材料需要生产、制作或探索";
   }
   if (action.type === "stop-gathering")
-    return s.gathering ? null : "没有采集安排";
+    return s.gathering ? null : "当前没有自动采集";
   if (action.type === "care" || action.type === "gather-plan") {
     if (action.type === "care" && !action.enabled) return null;
     if (!["playing", "paused"].includes(s.status)) return "先开始或继续旅程";
     if (s.event) return "先回应眼前的事件";
     if (action.type === "care")
       return s.buildings.shelter ? null : "先建避难所";
-    if (!s.buildings.workbench) return "先建工作台，再安排采集";
+    if (!s.buildings.workbench) return "建成工作台后可自动采集";
     const definition = GATHER[action.id];
     if (
       !definition ||
@@ -442,6 +442,7 @@ export function actionReason(s: GameState, action: Action): string | null {
     )
       return "这种材料尚不能采集";
     if (!s.lit) return "先点燃篝火";
+    if (s.resources[action.id] >= CAPS[action.id]) return "库存已满";
     return !Number.isInteger(action.target) ||
       action.target <= s.resources[action.id] ||
       action.target > CAPS[action.id]
@@ -906,13 +907,13 @@ export function act(s: GameState, action: Action): void {
       s.gathering = { id: action.id, target: action.target };
       log(
         s,
-        `安排采集${RESOURCE_NAMES[action.id]}，库存达到至少${action.target}后停止。仍使用原有间隔与体力消耗。`,
+        `你开始自动采集${RESOURCE_NAMES[action.id]}，库存达到 ${action.target} 后停止。居民照常工作。`,
         "story",
       );
       return;
     case "stop-gathering":
       s.gathering = null;
-      log(s, "采集安排已停止，已经取得的材料留在储藏里。", "story");
+      log(s, "自动采集已停止，已采集的材料仍在库存里。", "story");
       return;
     case "care":
       s.campCare = action.enabled;
@@ -1425,7 +1426,7 @@ export function tick(s: GameState, elapsed: number): void {
       if (s.resources[plan.id] + 0.000001 >= plan.target) {
         log(
           s,
-          `${RESOURCE_NAMES[plan.id]}采集安排完成，已达到至少${plan.target}。`,
+          `${RESOURCE_NAMES[plan.id]}库存已达到目标 ${plan.target}，自动采集结束。`,
           "good",
         );
         s.gathering = null;

@@ -6,7 +6,7 @@ import { serializeSave } from "../src/game/persistence.ts";
 
 // Play up to the first population increase, then exercise the old save format through
 // the same import control a returning player uses. Never grant inventory.
-function shelterSave() {
+function campSave(workbench = false) {
   const state = createGame(undefined, 42);
   act(state, { type: "start" });
   act(state, { type: "fire" });
@@ -15,11 +15,22 @@ function shelterSave() {
   act(state, { type: "build", id: "shelter" });
   tick(state, 10);
   assert.equal(state.buildings.shelter, 1);
-  tick(state, 20);
-  assert.equal(state.town.population, 2);
+  if (workbench) {
+    act(state, { type: "prepare-build", id: "workbench" });
+    tick(state, 40);
+    act(state, { type: "build", id: "workbench" });
+    tick(state, 12);
+    assert.equal(state.buildings.workbench, 1);
+    act(state, { type: "auto-jobs", enabled: true });
+  } else {
+    tick(state, 20);
+    assert.equal(state.town.population, 2);
+  }
   act(state, { type: "pause" });
-  delete state.town;
-  state.residents = { first: "rest" };
+  if (!workbench) {
+    delete state.town;
+    state.residents = { first: "rest" };
+  }
   return Buffer.from(serializeSave(state));
 }
 
@@ -58,8 +69,18 @@ async function checkGame(browser, url, width, height) {
     await page.locator(selector).evaluate((image) => image.decode());
   }
 
-  async function openTown() {
-    await activate("[data-camp-view=town]");
+  async function importCamp(workbench = false) {
+    await activate(page.getByRole("button", { name: "设置与存档" }));
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "camp.json", mimeType: "application/json", buffer: campSave(workbench),
+    });
+    await page.getByText("存档已导入。关闭设置后可继续。").waitFor();
+    await activate("dialog .dialog-heading button");
+  }
+
+  async function openTown(job) {
+    await activate(job ? `[data-assign="${job}"]` : "[data-camp-view=town]");
+    if (job) assert.equal(await page.locator(".job-row").first().getAttribute("data-job"), job);
     // Closing or reloading while the CSS background is still downloading
     // cancels the request on slower connections. Verify the rendered asset.
     await page.locator(".town-hero").evaluate(async (hero) => {
@@ -78,6 +99,7 @@ async function checkGame(browser, url, width, height) {
     await activate("[data-action=start]");
     await checkArt(".camp-picture img");
     await activate("[data-action=fire]");
+    assert.equal(await page.locator("[data-assign]").count(), 0);
     const wood = page.locator('[data-action="gather:wood"] .gather-stock');
     const before = Number(await wood.textContent());
     await activate('[data-action="gather:wood"]');
@@ -100,22 +122,47 @@ async function checkGame(browser, url, width, height) {
     await activate("[data-tab=camp]");
     await activate("[data-action=resume]");
     await page.locator("[data-action=pause]").waitFor();
-    await activate(page.getByRole("button", { name: "设置与存档" }));
-    await page.locator('input[type="file"]').setInputFiles({
-      name: "shelter.json", mimeType: "application/json", buffer: shelterSave(),
-    });
-    await page.getByText("存档已导入。关闭设置后可继续。").waitFor();
-    await activate("dialog .dialog-heading button");
-    await openTown();
+    await importCamp();
+    await openTown("stone");
     const job = page.getByRole("textbox", { name: "采石人数" });
     assert.equal(await job.inputValue(), "0");
     await activate(page.getByRole("button", { name: "增加采石人数" }));
+    await activate("dialog .dialog-heading button");
+    assert.match(await page.locator("[data-assign=stone]").innerText(), /采石 1人/);
+    assert.match(await page.locator("[data-assign=food]").innerText(), /需菜园/);
+    await openTown("food");
+    await activate(".job-locked .town-link");
+    await page.locator('[data-action="build:workbench"]').waitFor();
     await activate("dialog .dialog-heading button");
     await page.reload();
     await openTown();
     assert.equal(await job.inputValue(), "1");
     await activate('[data-plan="loft"]');
     await page.locator('[data-action="build:workbench"]').waitFor();
+    await activate("dialog .dialog-heading button");
+
+    // A personal stock target and resident assignments can run independently.
+    await importCamp(true);
+    await activate("[data-camp-view=care]");
+    await activate('[data-action="gather-plan:wood"]');
+    const care = page.locator("[data-camp-view=care]");
+    assert.match(await care.innerText(), /自动采集木材/);
+    await openTown("stone");
+    const automatic = page.locator("[data-town-auto]");
+    assert.equal(await automatic.getAttribute("aria-pressed"), "true");
+    await activate(page.getByRole("button", { name: "减少伐木人数" }));
+    await activate(page.getByRole("button", { name: "增加采石人数" }));
+    assert.equal(await automatic.getAttribute("aria-pressed"), "false");
+    assert.equal(await job.inputValue(), "1");
+    await activate("dialog .dialog-heading button");
+    await activate(care);
+    await activate("[data-action=stop-gathering]");
+    await activate("dialog .dialog-heading button");
+    assert.match(await page.locator("[data-assign=stone]").innerText(), /采石 1人/);
+    assert.equal(await care.innerText(), "自动采集与补给");
+    await openTown("water");
+    await activate(".job-locked .town-link");
+    await page.locator('[data-definition="research:waterworks"]').waitFor();
     assert.deepEqual(errors, []);
     console.log(`Passed ${width}x${height} ${url.href}`);
   } finally {

@@ -69,6 +69,9 @@ export function commandAction(text: string): Action | null {
     取消: { type: "cancel" },
     "stop-gathering": { type: "stop-gathering" },
     停止采集: { type: "stop-gathering" },
+    停止自动采集: { type: "stop-gathering" },
+    开启自动补给: { type: "care", enabled: true },
+    关闭自动补给: { type: "care", enabled: false },
     ritual: { type: "ritual" },
     仪式: { type: "ritual" },
   };

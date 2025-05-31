@@ -1868,7 +1868,6 @@ button.action-button,
   width: 100%;
   flex: 1;
 }
-.gather-option > .gather-batch,
 .prepare-gathering .gather-batch {
   display: flex;
   flex-direction: column;
@@ -1881,17 +1880,14 @@ button.action-button,
   color: #302c20;
   border-radius: 3px 7px 3px 6px;
 }
-.gather-option > .gather-batch small,
 .prepare-gathering .gather-batch small {
   color: #463a28;
   font-size: 11px;
 }
-.gather-option > .gather-batch:disabled,
 .prepare-gathering .gather-batch:disabled {
   background: #78684e;
   color: #f4e6c8;
 }
-.gather-option > .gather-batch:disabled small,
 .prepare-gathering .gather-batch:disabled small {
   color: #f4e6c8;
 }

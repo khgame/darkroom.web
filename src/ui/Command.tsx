@@ -33,9 +33,9 @@ const COMMANDS: { text: string; action: Action }[] = [
   { text: "eat / 进食", action: { type: "eat" } },
   { text: "drink / 喝水", action: { type: "drink" } },
   { text: "rest / 休息", action: { type: "rest" } },
-  { text: "care on / 预留饭水照料", action: { type: "care", enabled: true } },
-  { text: "care off / 收起预留补给", action: { type: "care", enabled: false } },
-  { text: "stop-gathering / 停止采集安排", action: { type: "stop-gathering" } },
+  { text: "care on / 开启自动补给", action: { type: "care", enabled: true } },
+  { text: "care off / 关闭自动补给", action: { type: "care", enabled: false } },
+  { text: "stop-gathering / 停止自动采集", action: { type: "stop-gathering" } },
   ...RESOURCES.filter((id) => GATHER[id]).map((id) => ({
     text: `gather ${RESOURCE_NAMES[id]}`,
     action: { type: "gather" as const, id },

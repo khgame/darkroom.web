@@ -100,3 +100,66 @@
   .town .town-steps { gap: 3px; }
   .town-hero .population-space { width: 100%; }
 }
+
+/* Resource shortcuts open the same workforce controls as the population ledger. */
+.stage-shell .gather-dock .job-button {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 3px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font: 500 13px/1.2 var(--sans);
+  color: #f4d5a6;
+  background: #e9bd7c0c;
+  box-shadow: none;
+}
+.stage-shell .gather-dock .job-button:hover { background: #e9bd7c1c; }
+.job-button small { white-space: nowrap; font-size: 11px; color: #c7c6c2; }
+.job-row[data-priority] { background: #b88d3a19; border-radius: 6px; border-color: transparent; padding-inline: 5px; }
+.job-row .job-locked .town-link { display: block; margin: 0; min-height: 32px; }
+.town .job-hint { font-size: 13px; }
+.town > section:first-child { margin-top: 3px; }
+.camp-work .care-setting:first-child, .camp-work .gathering-note:first-child { margin-top: 0; }
+.camp-work .auto-gather { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 6px; }
+.stage-shell .camp-work .action-button {
+  box-shadow: none;
+  background: var(--ui-ink);
+  color: var(--ui-white);
+  border: 0;
+  border-radius: 7px;
+}
+.stage-shell .camp-work .action-button:enabled:hover { background: #404755; }
+.stage-shell .camp-work .action-button:disabled { background: #e6e4de; color: #68665e; opacity: 1; }
+.stage-shell .camp-work .action-button .action-label { color: inherit; }
+.stage-shell .auto-gather .action-button { display: grid; justify-content: center; text-align: center; gap: 3px; padding: 8px 4px; min-height: 50px; font-size: 14px; }
+.stage-shell .auto-gather .action-button small { color: inherit; font-size: 12px; }
+.stage-shell .auto-gather .action-button:disabled .action-reason { color: inherit !important; }
+@media (max-width: 700px), (max-height: 550px) {
+  .stage-shell .gather-dock .job-button {
+    min-height: 36px;
+    justify-items: center;
+    font-size: 11px;
+    padding: 3px 1px;
+    gap: 2px;
+  }
+  .job-button small { font-size: 10px; }
+}
+@media (min-width: 701px) and (max-height: 550px) {
+  .stage-shell .gather-dock .job-button { font-size: 10px; }
+  .job-button small { font-size: 9px; }
+  .gather-dock { padding-block: 4px; gap: 4px; }
+  .gather-dock .camp-arrangements button { min-height: 32px; }
+}
+@media (min-width: 701px) and (min-height: 551px) and (max-height: 620px),
+       (min-width: 1001px) and (min-height: 621px) and (max-height: 740px) {
+  .gather-dock { gap: 6px; padding: 6px 10px; }
+  .gather-dock .gather-grid { gap: 6px; }
+  .gather-dock .gather-option > .action-button { min-height: 64px; height: 64px; gap: 2px; padding: 6px; }
+  .gather-dock .gather-option > .action-button > .ink-icon { width: 16px; height: 16px; }
+  .stage-shell .gather-dock .job-button { min-height: 36px; font-size: 12px; gap: 1px; padding: 3px 6px; }
+  .gather-dock .camp-arrangements { flex-direction: row; }
+  .gather-dock .camp-arrangements button { flex: auto; font-size: 11px; min-height: 34px; padding-block: 4px; }
+}

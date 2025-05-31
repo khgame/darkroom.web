@@ -304,7 +304,7 @@ export function Trail({
           <Costs cost={selectedChoice.cost} />
           <PrepareGathering cost={selectedChoice.cost} />
           <p className="muted">
-            采集安排达到目标就停。制作、研究与出行都使用营地实际库存。
+            个人自动采集达到目标就停，居民照常工作。制作、研究与出行都使用营地实际库存。
           </p>
           {!committed && missing.length > 0 && (
             <div className="trail-preparation">

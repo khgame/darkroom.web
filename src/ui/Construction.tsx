@@ -89,6 +89,7 @@ export function ConstructionActions({ building, after }: { building: Building; a
   const active = useGame(
     (s) => s.construction?.id === building.id && s.construction.active,
   );
+  const replacing = useGame((s) => !!s.gathering || !!s.construction?.active);
   const ready = useGame((s) => blueprintReady(s, building.id));
   const committed = useGame((s) => s.task?.kind === "build" && s.task.id === building.id);
   if (ready || committed) return null;
@@ -104,7 +105,7 @@ export function ConstructionActions({ building, after }: { building: Building; a
       after={after}
     >
       {active ? "停止备料" : "按蓝图备料"}
-      <small>{active ? "已取得的材料保留" : "替换当前采集安排"}</small>
+      <small>{active ? "已取得的材料保留" : replacing ? "替换当前自动采集或备料" : "材料齐后手动开工"}</small>
     </ActionButton>
   );
 }

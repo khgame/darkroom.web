@@ -110,8 +110,7 @@
 .stage-shell .scene-hotspot::after { display: none; }
 .stage-shell .hotspot-fire { padding: 0; }
 .stage-shell .hotspot-fire .fire-about { min-width: 38px; font: 10px var(--serif); }
-.stage-shell .gather-dock .gather-option > .action-button:not(.gather-batch):disabled { opacity: 1; }
-.stage-shell .gather-dock .gather-option > .gather-batch { text-align: left; }
+.stage-shell .gather-dock .gather-option > .action-button:disabled { opacity: 1; }
 .action-button > .action-label { display: inline; }
 .action-button .action-wake { font-size: .92em; font-weight: 500; opacity: .78; }
 .hud-supplies .action-wake,
@@ -315,16 +314,12 @@ body::before { display: none; }
 .stage-shell .dock-time { color: #989da6; }
 .stage-shell .dock-heading > span { display: flex; align-items: center; max-width: 148px; }
 .stage-shell .dock-intro { color: #b2b6bf; }
-.stage-shell .gather-dock .gather-option > .action-button:not(.gather-batch) { color: #e5e7eb; background: var(--ui-control); border: 0; border-radius: 8px; box-shadow: none; }
-.stage-shell .gather-dock .gather-option > .action-button:not(.gather-batch):hover:not(:disabled) { background: #3c3e44; }
-.stage-shell .gather-dock .gather-option > .action-button:not(.gather-batch):disabled { background: #292b2f; color: #aeb2bb; }
-.stage-shell .gather-dock .gather-option > .action-button:not(.gather-batch) .ink-icon { color: #bbc0c8; }
+.stage-shell .gather-dock .gather-option > .action-button { color: #e5e7eb; background: var(--ui-control); border: 0; border-radius: 8px; box-shadow: none; }
+.stage-shell .gather-dock .gather-option > .action-button:hover:not(:disabled) { background: #3c3e44; }
+.stage-shell .gather-dock .gather-option > .action-button:disabled { background: #292b2f; color: #aeb2bb; }
+.stage-shell .gather-dock .gather-option > .action-button .ink-icon { color: #bbc0c8; }
 .stage-shell .gather-dock .gather-option > .action-button small { color: #9ea4af; white-space: nowrap; }
 .stage-shell .gather-dock .gather-stock { color: #a7adb8; }
-.stage-shell .gather-dock .gather-option > .gather-batch { color: #aeb5c0; background: none; border: 0; border-radius: 6px; }
-.stage-shell .gather-dock .gather-option > .gather-batch:hover:not(:disabled) { background: #ffffff06; }
-.stage-shell .gather-dock .gather-option > .gather-batch > small { color: #818995; white-space: nowrap; }
-.stage-shell .gather-dock .gather-option > .gather-batch:disabled { color: #6e7580; background: none; }
 .stage-shell .gather-dock .camp-arrangements button { color: #aeb5c0; background: none; border: 0; border-radius: 6px; }
 .stage-shell .gather-dock .camp-arrangements button:hover { color: #e1e5eb; background: #ffffff05; }
 .stage-shell .gather-dock .camp-arrangements .care-active { color: #c5ceda; }

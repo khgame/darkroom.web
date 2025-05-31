@@ -49,6 +49,19 @@ test("finite gathering uses ordinary cooldown and consumption, survives pause an
   assert.equal(pause.resources.wood, before + 8);
   assert(pause.hunger < food);
 });
+test("residents keep their jobs after personal gathering reaches its target", () => {
+  const s = camp();
+  s.town.population = 2;
+  act(s, { type: "assign", job: "stone", count: 1 });
+  act(s, { type: "gather-plan", id: "wood", target: s.resources.wood + 4 });
+  tick(s, 1);
+  assert.equal(s.gathering, null);
+  const wood = s.resources.wood;
+  tick(s, 59);
+  assert.equal(s.town.jobs.stone, 1);
+  assert.ok(Math.abs(s.resources.stone - 4) < 1e-6);
+  assert.equal(s.resources.wood, wood);
+});
 test("events freeze both camp arrangements, stop works while paused, and replacement never resets cooldown", () => {
   const s = camp();
   s.campCare = true;
@@ -137,6 +150,9 @@ test("new commands preserve explicit finite targets and reject invented choices"
     target: 30,
   });
   assert.deepEqual(commandAction("care off"), { type: "care", enabled: false });
+  assert.deepEqual(commandAction("停止自动采集"), commandAction("停止采集"));
+  assert.deepEqual(commandAction("开启自动补给"), commandAction("care on"));
+  assert.deepEqual(commandAction("关闭自动补给"), commandAction("care off"));
   assert.deepEqual(commandAction("quest bridge-watch ferry"), {
     type: "quest",
     id: "bridge-watch",

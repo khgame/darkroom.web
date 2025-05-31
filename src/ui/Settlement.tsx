@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { BUILDINGS, RESOURCE_NAMES, ZONES } from "../game/content.ts";
+import {
+  BUILDINGS,
+  RESOURCE_NAMES,
+  TECHNOLOGIES,
+  ZONES,
+} from "../game/content.ts";
 import { CAPS, residentWork } from "../game/engine.ts";
 import type { Building, Job, Resource } from "../game/model.ts";
 import {
@@ -26,6 +31,32 @@ const compact = (n: number) =>
 
 type Follow = (tab: string, action: string) => void;
 const facilityName = (id: string) => BUILDINGS.find((b) => b.id === id)!.name;
+
+export function JobButton({
+  job,
+  open,
+}: {
+  job: (typeof JOBS)[number];
+  open: () => void;
+}) {
+  const count = useGame((s) => s.town.jobs[job.id]);
+  const ready = useGame((s) => jobAvailable(s, job.id));
+  const detail = ready
+    ? `${fmt(count)} 人`
+    : `需${facilityName(job.facility!)}`;
+  return (
+    <button
+      className="job-button"
+      data-assign={job.id}
+      onClick={open}
+      aria-label={`${job.name} · 分配人力，${detail}`}
+      aria-haspopup="dialog"
+    >
+      <span>{ready ? "分配人力" : job.name} ›</span>
+      <small>{ready ? `${job.name} ${compact(count)}人` : detail}</small>
+    </button>
+  );
+}
 
 export function TownButton({ open }: { open: () => void }) {
   const count = useGame(population);
@@ -118,7 +149,43 @@ export function FacilityUpgrades({
   );
 }
 
-function JobCount({ job, step }: { job: Job; step: number }) {
+function UnlockJob({ facility, follow }: { facility: string; follow: Follow }) {
+  const workbench = useGame((s) => !!s.buildings.workbench);
+  const tech = useGame((s) =>
+    BUILDINGS.find((b) => b.id === facility)?.requires?.find(
+      (id) => !s.technologies.includes(id),
+    ),
+  );
+  const research = workbench && tech;
+  const building = tech && !workbench ? "workbench" : facility;
+  return (
+    <button
+      className="town-link"
+      onClick={() =>
+        research
+          ? follow("research", `research:${research}`)
+          : follow("camp", `build:${building}`)
+      }
+    >
+      {research
+        ? "先研究" + TECHNOLOGIES.find((t) => t.id === research)!.name
+        : "先建" + facilityName(building)}{" "}
+      ›
+    </button>
+  );
+}
+
+function JobCount({
+  job,
+  step,
+  focus,
+  follow,
+}: {
+  job: Job;
+  step: number;
+  focus: boolean;
+  follow: Follow;
+}) {
   const info = JOBS.find((j) => j.id === job)!;
   const count = useGame((s) => s.town.jobs[job]);
   const rate = useGame((s) => jobRate(s, info));
@@ -138,7 +205,7 @@ function JobCount({ job, step }: { job: Job; step: number }) {
   }
   const unit = job === "housing" ? "住房" : RESOURCE_NAMES[job];
   return (
-    <div className="job-row" data-job={job}>
+    <div className="job-row" data-job={job} data-priority={focus || undefined}>
       <span>
         <InkIcon id={job === "housing" ? "shelter" : job} />
         {info.name}
@@ -188,13 +255,20 @@ function JobCount({ job, step }: { job: Job; step: number }) {
       ) : (
         <small className="job-locked">
           建成{facilityName(info.facility!)}后开放
+          {focus && <UnlockJob facility={info.facility!} follow={follow} />}
         </small>
       )}
     </div>
   );
 }
 
-export function Town({ follow }: { follow: Follow }) {
+export function Town({
+  follow,
+  priority,
+}: {
+  follow: Follow;
+  priority: string;
+}) {
   const dispatch = useDispatchGame();
   const s = useGame((state) => state);
   const count = population(s),
@@ -210,8 +284,10 @@ export function Town({ follow }: { follow: Follow }) {
     .join("、");
   const growth =
     blocked || `${INTERVAL - growthSeconds} 秒后 +${fmt(batch)} 人`;
-  return (
-    <div className="town" data-definition="town" tabIndex={-1}>
+  const first = JOBS.find((j) => j.id === priority);
+  const ordered = first ? [first, ...JOBS.filter((j) => j !== first)] : JOBS;
+  const overview = (
+    <>
       <div className="town-hero">
         <div>
           <small>{townName(s)} · 总人口</small>
@@ -254,10 +330,16 @@ export function Town({ follow }: { follow: Follow }) {
       {housing && count >= capacity && (
         <UpgradeLink plan={housing} follow={follow} />
       )}
+    </>
+  );
+  return (
+    <div className="town" data-definition="town" tabIndex={-1}>
+      {!first && overview}
       <section>
         <div className="town-tools">
           <h3>
-            劳力分配 <small>待分配 {fmt(free)} 人</small>
+            {first ? first.name : "分配人力"}{" "}
+            <small>待分配 {fmt(free)} 人</small>
           </h3>
           <button
             data-town-auto
@@ -281,8 +363,24 @@ export function Town({ follow }: { follow: Follow }) {
             </button>
           ))}
         </div>
-        {JOBS.map(({ id }) => (
-          <JobCount key={id} job={id} step={step} />
+        {first && jobAvailable(s, first.id) && (
+          <p className="job-hint">
+            {count === 1
+              ? `目前只有你，等居民搬来后就能分工。人口增长 · ${growth}`
+              : free
+                ? "点 + 派人工作，点 − 调回人手。也可以直接输入人数。"
+                : "人手已分完。先在原岗位点 −，再到新岗位点 +。"}
+            {automatic && "手动调人会关闭自动分工。"}
+          </p>
+        )}
+        {ordered.map(({ id }) => (
+          <JobCount
+            key={id}
+            job={id}
+            step={step}
+            focus={id === priority}
+            follow={follow}
+          />
         ))}
         <p>首次探明下列地点，对应岗位每人每分钟多产 1 份。</p>
         <p className="work-routes">
@@ -307,6 +405,7 @@ export function Town({ follow }: { follow: Follow }) {
           </p>
         )}
       </section>
+      {first && overview}
       <section>
         <h3>
           营地收支 <small>库存 / 每分钟净变化</small>

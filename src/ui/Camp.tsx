@@ -1,7 +1,7 @@
 import { shallowEqual } from "react-redux";
 import { useEffect, useRef, useState } from "react";
-import { population, townName, upgradeReady } from "../game/settlement.ts";
-import { FacilityUpgrades, Town, TownButton } from "./Settlement.tsx";
+import { JOBS, population, townName, upgradeReady } from "../game/settlement.ts";
+import { FacilityUpgrades, JobButton, Town, TownButton } from "./Settlement.tsx";
 import { Dialog } from "./primitives.tsx";
 import { Folio, PageTurn, type FocusRequest } from "./Folio.tsx";
 import { InkIcon } from "./InkIcon.tsx";
@@ -90,11 +90,11 @@ function Fire() {
     </section>
   );
 }
-function Gather({ id }: { id: Resource }) {
+function Gather({ id, assign }: { id: Resource; assign: (id: Resource) => void }) {
   const amount = useGame((s) => gatherYield(s, id));
   const cooldown = useGame((s) => gatherInterval(s, id));
-  const workbench = useGame((s) => !!s.buildings.workbench);
-  const target = useGame((s) => gatherBatchTarget(s, id));
+  const shelter = useGame((s) => !!s.buildings.shelter);
+  const job = JOBS.find((j) => j.id === id);
   const stock = useGame((s) => s.resources[id]);
   const started = useGame((s) => s.cooldownStarted[id] || 0);
   const needed = useGame((s) => !!s.construction?.active &&
@@ -116,18 +116,21 @@ function Gather({ id }: { id: Resource }) {
         </small>
       </ActionButton>
       {receipt && <span key={receipt.id} className="gather-receipt" aria-hidden="true" onAnimationEnd={() => setReceipt(null)}>+{receipt.amount}</span>}
-      {workbench && (
-        <ActionButton
-          className="gather-batch"
-          action={{ type: "gather-plan", id, target }}
-        >
-          安排一批 <small>库存 {target} 后停</small>
-        </ActionButton>
-      )}
+      {shelter && job && <JobButton job={job} open={() => assign(id)} />}
     </div>
   );
 }
-function CampWork() {
+function AutoGather({ id, close }: { id: Resource; close: () => void }) {
+  const stock = useGame((s) => Math.floor(s.resources[id]));
+  const target = useGame((s) => gatherBatchTarget(s, id));
+  return (
+    <ActionButton action={{ type: "gather-plan", id, target }} after={close}>
+      {RESOURCE_NAMES[id]}
+      {stock < target && <small>库存 {stock} → {target}</small>}
+    </ActionButton>
+  );
+}
+function CampWork({ resources, close }: { resources: Resource[]; close: () => void }) {
   const shelter = useGame((s) => !!s.buildings.shelter);
   const workbench = useGame((s) => !!s.buildings.workbench);
   const care = useGame((s) => s.campCare);
@@ -143,35 +146,12 @@ function CampWork() {
   if (!shelter && !workbench && !plan && !construction) return null;
   return (
     <section className="panel camp-work" data-definition="camp-work">
-      <p className="eyebrow">把注意力留给远方</p>
-      <h2>给自己留一点余地</h2>
-      {shelter ? (
-        <div className="care-setting">
-          <div>
-            <h3>火边的饭与水</h3>
-            <p>
-              饱食或饮水低于55时，自动使用储藏中的一份。始终保留各8份补给；材料不够时仍需自己采集。
-            </p>
-          </div>
-          <ActionButton
-            action={{ type: "care", enabled: !care }}
-            pressed={care}
-            className="care-toggle"
-          >
-            {care ? "已预留 · 收起补给" : "预留补给照料"}
-          </ActionButton>
-        </div>
-      ) : (
-        <p className="panel-footnote">
-          搭起避难所后，可在火边预留饭与水，在饱食或饮水低于55时自动补充。
-        </p>
-      )}
       {plan ? (
         <div className="gathering-note" role="status">
           <div>
-            <strong>正在准备{RESOURCE_NAMES[plan.id]}</strong>
+            <strong>自动采集{RESOURCE_NAMES[plan.id]}</strong>
             <span>
-              库存 {progress} / 至少{plan.target}
+              库存 {progress} / {plan.target}
             </span>
           </div>
           <progress
@@ -179,11 +159,8 @@ function CampWork() {
             max={plan.target}
             aria-label={`${RESOURCE_NAMES[plan.id]}库存目标`}
           />
-          <p>
-            沿用单次采集的冷却与消耗，到量即停。暂停和事件抉择期间不会采集；重新安排会替换当前目标。
-          </p>
           <ActionButton action={{ type: "stop-gathering" }}>
-            停止这批采集
+            停止自动采集
           </ActionButton>
         </div>
       ) : construction ? (
@@ -198,10 +175,39 @@ function CampWork() {
             停止蓝图备料
           </ActionButton>
         </div>
+      ) : null}
+      {workbench ? (
+        <div className="care-setting">
+          <div>
+            <h3>个人自动采集</h3>
+            <p>选一种材料，你会按平时的间隔和消耗采集，库存达到目标就停。居民照常工作。</p>
+            {(plan || construction) && <p>选择新目标会替换当前的{plan ? "自动采集" : "蓝图备料"}。</p>}
+          </div>
+          <div className="auto-gather">
+            {resources.map((id) => <AutoGather key={id} id={id} close={close} />)}
+          </div>
+        </div>
       ) : (
         <p className="panel-footnote">
-          工作台建成后，可在资源区安排一批采集，或在旅途选项旁直接准备所缺材料。一次只安排一种资源。
+          建成工作台后，你可以自动采集一种材料，库存达到目标就停。
         </p>
+      )}
+      {shelter ? (
+        <div className="care-setting">
+          <div>
+            <h3>自动补给</h3>
+            <p>饱食或饮水低于 55 时，自动吃一份食物或喝一份清水。库存各留 8 份。</p>
+          </div>
+          <ActionButton
+            action={{ type: "care", enabled: !care }}
+            pressed={care}
+            className="care-toggle"
+          >
+            {care ? "关闭自动补给" : "开启自动补给"}
+          </ActionButton>
+        </div>
+      ) : (
+        <p className="panel-footnote">建成避难所后可开启自动补给。</p>
       )}
     </section>
   );
@@ -442,6 +448,7 @@ export function Camp({
       setSelected(id);
       setBlueprintMode("materials");
     }
+    if (kind === "town") setSelected("");
     if (kind === "town" || kind === "fire" || kind === "care" || kind === "salvage") setBook(kind);
     if (kind === "gather") {
       setGatherPage(
@@ -486,8 +493,8 @@ export function Camp({
     }),
   );
   const page = Math.min(Number(gatherPage), Math.max(0, groups.length - 1));
-  function open(kind: string) {
-    setSelected("");
+  function open(kind: string, id = "") {
+    setSelected(id);
     setBlueprintMode("materials");
     setBook(kind);
   }
@@ -524,7 +531,7 @@ export function Camp({
                 ? size >= 64 ? "长街亮起了灯。" : size >= 8 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
                 : "火熄了，人还在。"}
           </h1>
-          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 打开人口册分配劳力和扩建住宅。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
+          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 在资源下方分配人力，打开人口册扩建住宅。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
         </div>
         {sites.length > 0 && <div className="camp-footprint" aria-label="已建营地设施">
           {sites.slice(0, 4).map((b) => <button key={b.id}
@@ -626,7 +633,7 @@ export function Camp({
           <>
             <div className="gather-grid">
               {gatherable.slice(page * 4, page * 4 + 4).map((id) => (
-                <Gather key={id} id={id} />
+                <Gather key={id} id={id} assign={(resource) => open("town", resource)} />
               ))}
             </div>
             <div className="camp-arrangements">
@@ -636,12 +643,10 @@ export function Camp({
                 data-camp-view="care"
               >
                 {plan
-                  ? `准备${RESOURCE_NAMES[plan.id]} ${gathered}/${plan.target}`
+                  ? `自动采集${RESOURCE_NAMES[plan.id]} ${gathered}/${plan.target}`
                   : construction?.active
                     ? `备料 · ${BUILDINGS.find((b) => b.id === construction.id)?.name || "蓝图"}`
-                    : care
-                      ? "火边已留饭水"
-                      : "补给与采集安排"}
+                    : care ? "自动采集 · 补给开" : "自动采集与补给"}
               </button>
               {technologies.includes("salvage") && (
                 <button
@@ -663,27 +668,27 @@ export function Camp({
         <Dialog
           pauseTime
           title={
-            book === "town" ? "人口册" : book === "build"
+            book === "town" ? (selected ? "分配人力" : "人口册") : book === "build"
               ? "营地建设册"
               : book === "craft"
                 ? "工作台"
                 : book === "salvage"
                   ? "旧物拆解"
                   : book === "care"
-                    ? "火边的安排"
+                    ? "自动采集与补给"
                     : "守住这束火"
           }
           close={() => setBook("")}
           className={`camp-book ${book === "town" ? "town-book" : ""} ${book === "build" && blueprintMode === "strategy" ? "strategy-book" : ""}`}
         >
-          {book === "town" && <Town follow={follow} />}
+          {book === "town" && <Town follow={follow} priority={selected} />}
           {book === "fire" && <Fire />}
           {book === "care" &&
             (buildings.shelter || buildings.workbench || plan || construction?.active ? (
-              <CampWork />
+              <CampWork resources={gatherable} close={() => setBook("")} />
             ) : (
               <p className="empty-note">
-                先搭起避难所，才能在火边预留饭和水。工作台建成后可安排有限采集。
+                建成工作台后可以自动采集。建成避难所后可以开启自动补给。
               </p>
             ))}
           {book === "build" && (
