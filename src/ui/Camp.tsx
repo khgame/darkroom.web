@@ -1,7 +1,7 @@
 import { shallowEqual } from "react-redux";
 import { useEffect, useRef, useState } from "react";
 import { JOBS, population, townName, upgradeReady } from "../game/settlement.ts";
-import { FacilityUpgrades, JobButton, Town, TownButton } from "./Settlement.tsx";
+import { FacilityUpgrades, JobStepper, Town, TownButton } from "./Settlement.tsx";
 import { Dialog } from "./primitives.tsx";
 import { Folio, PageTurn, type FocusRequest } from "./Folio.tsx";
 import { InkIcon } from "./InkIcon.tsx";
@@ -116,7 +116,7 @@ function Gather({ id, assign }: { id: Resource; assign: (id: Resource) => void }
         </small>
       </ActionButton>
       {receipt && <span key={receipt.id} className="gather-receipt" aria-hidden="true" onAnimationEnd={() => setReceipt(null)}>+{receipt.amount}</span>}
-      {shelter && job && <JobButton job={job} open={() => assign(id)} />}
+      {shelter && job && <JobStepper job={job} open={() => assign(id)} />}
     </div>
   );
 }
@@ -531,7 +531,7 @@ export function Camp({
                 ? size >= 64 ? "长街亮起了灯。" : size >= 8 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
                 : "火熄了，人还在。"}
           </h1>
-          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 在资源下方分配人力，打开人口册扩建住宅。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
+          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 点 + 派出一人，点 − 调回一人。点人数可批量调岗。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
         </div>
         {sites.length > 0 && <div className="camp-footprint" aria-label="已建营地设施">
           {sites.slice(0, 4).map((b) => <button key={b.id}

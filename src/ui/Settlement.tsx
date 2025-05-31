@@ -32,29 +32,77 @@ const compact = (n: number) =>
 type Follow = (tab: string, action: string) => void;
 const facilityName = (id: string) => BUILDINGS.find((b) => b.id === id)!.name;
 
-export function JobButton({
+function useStaffing(job: Job) {
+  const count = useGame((s) => s.town.jobs[job]);
+  const free = useGame(available);
+  const dispatch = useDispatchGame();
+  function setCount(value: number) {
+    const next = Math.min(free + count, Math.max(0, value));
+    if (Number.isSafeInteger(value) && next !== count)
+      dispatch(perform({ type: "assign", job, count: next }));
+  }
+  return { count, free, setCount };
+}
+
+export function JobStepper({
   job,
   open,
 }: {
   job: (typeof JOBS)[number];
   open: () => void;
 }) {
-  const count = useGame((s) => s.town.jobs[job.id]);
+  const { count, free, setCount } = useStaffing(job.id);
   const ready = useGame((s) => jobAvailable(s, job.id));
-  const detail = ready
-    ? `${fmt(count)} 人`
-    : `需${facilityName(job.facility!)}`;
+  const alone = useGame((s) => population(s) === 1);
+  const automatic = useGame((s) => s.town.automatic);
+  const manual = automatic ? "，手动调整会关闭自动分工" : "";
+  if (!ready)
+    return (
+      <button
+        className="job-locked-link"
+        data-assign={job.id}
+        onClick={open}
+        aria-haspopup="dialog"
+      >
+        {job.name} ›<small>需{facilityName(job.facility!)}</small>
+      </button>
+    );
   return (
-    <button
-      className="job-button"
-      data-assign={job.id}
-      onClick={open}
-      aria-label={`${job.name} · 分配人力，${detail}`}
-      aria-haspopup="dialog"
-    >
-      <span>{ready ? "分配人力" : job.name} ›</span>
-      <small>{ready ? `${job.name} ${compact(count)}人` : detail}</small>
-    </button>
+    <div className="job-stepper" role="group" aria-label={job.name + "人力"}>
+      <button
+        aria-label={`减少${job.name}人数`}
+        title={count ? `调回 1 人${manual}` : "这个岗位还没有居民"}
+        disabled={!count}
+        onClick={() => setCount(count - 1)}
+      >
+        −
+      </button>
+      <button
+        className="job-details"
+        data-assign={job.id}
+        data-many={count >= 10000 || undefined}
+        onClick={open}
+        aria-label={`${job.name} ${fmt(count)} 人，打开人口册批量调岗`}
+        aria-haspopup="dialog"
+        title={`${job.name} ${fmt(count)} 人，点此批量调岗`}
+      >
+        <span>{job.name}</span> <b>{count < 10000000 ? count : compact(count)}人</b>
+      </button>
+      <button
+        aria-label={`增加${job.name}人数`}
+        title={
+          free
+            ? `派 1 人${job.name}${manual}`
+            : alone
+              ? "等居民搬来"
+              : "先从其他岗位调回人手"
+        }
+        disabled={!free}
+        onClick={() => setCount(count + 1)}
+      >
+        +
+      </button>
+    </div>
   );
 }
 
@@ -63,22 +111,19 @@ export function TownButton({ open }: { open: () => void }) {
   const capacity = useGame(beds);
   const free = useGame(available);
   const blocked = useGame((s) => residentWork(s).blocked);
+  const automatic = useGame((s) => s.town.automatic);
   const notice =
-    blocked === "篝火熄灭"
-      ? "缺火"
-      : blocked === "补给不足"
-        ? "缺饭水"
-        : free
-          ? "待分工"
-          : count === capacity
-            ? "满员"
-            : "分工";
+    count === 1
+      ? blocked || "等居民"
+      : automatic
+        ? "自动分工"
+        : `待分配 ${compact(free)}`;
   return (
     <button
       className="town-trigger"
       data-camp-view="town"
       onClick={open}
-      title={`人口 ${fmt(count)} / ${fmt(capacity)}，待分配 ${fmt(free)}`}
+      title={`人口 ${fmt(count)} / ${fmt(capacity)}，待分配 ${fmt(free)} 人${blocked ? "，" + blocked : ""}`}
     >
       人口 {compact(count)}
       {capacity < 1000 ? "/" + capacity : ""} <small>{notice} ›</small>
@@ -187,20 +232,15 @@ function JobCount({
   follow: Follow;
 }) {
   const info = JOBS.find((j) => j.id === job)!;
-  const count = useGame((s) => s.town.jobs[job]);
+  const { count, free, setCount } = useStaffing(job);
   const rate = useGame((s) => jobRate(s, info));
   const open = useGame((s) => jobAvailable(s, job));
-  const free = useGame(available);
   const stopped = useGame(
     (s) => !!info.facility && s.disabled.includes(info.facility),
   );
-  const dispatch = useDispatchGame();
   const [draft, setDraft] = useState<string | null>(null);
-  const limit = free + count;
   function set(value: number) {
-    const next = Math.min(limit, Math.max(0, value));
-    if (Number.isSafeInteger(value) && next !== count)
-      dispatch(perform({ type: "assign", job, count: next }));
+    setCount(value);
     setDraft(null);
   }
   const unit = job === "housing" ? "住房" : RESOURCE_NAMES[job];

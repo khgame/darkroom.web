@@ -27,7 +27,7 @@ Build a shelter, keep the fire lit and leave room for new arrivals. A group move
 
 Each resident needs 0.5 food and 0.5 water per minute, even while idle. Residents leave two of each in reserve for you. When supplies run short, farming and water collection continue while other jobs wait. Build a collector and a garden so the town can feed itself.
 
-Click **采集木材** to collect wood yourself. Click **分配人力** just below it to assign residents to woodcutting. The number next to 伐木 shows how many people are working there. Once you have a workbench, **自动采集与补给** lets you gather one resource yourself until your stores reach the displayed target. Your workers keep their posts.
+Click **采集木材** to collect wood yourself. Tap **+** below it to send one resident to cut wood. Tap **−** to free that worker, then **+** under stone to reassign them. Click the number next to 伐木 to move larger groups. Once you have a workbench, **自动采集与补给** lets you gather one resource yourself until your stores reach the displayed target. Your workers keep their posts.
 
 Use **自动分工** to assign workers automatically as the town grows. To move 100 workers by hand, choose **100**, tap minus on one job and plus on another. You can also type the headcount directly. A manual change switches off automatic assignment.
 
