@@ -19,15 +19,17 @@ Click **在房间里醒来** to wake up, then **点燃篝火** to light the fire
 | 旅途 · Journey | Follow the radio signal in chapter two. A shortcut on the way out can cost you on the way home. |
 | 笔记 · Notes | Revisit discoveries and decisions. |
 
-![The camp with a lit fire, the cabin on the left and the gathering controls on the right](images/camp.jpg)
+![A town of 10,120 with a lit fire and the population button above the gathering controls](images/camp.jpg)
 
-## Open the door to visitors
+## Grow the settlement
 
-Once the shelter is built, click **人口** above the gathering controls. The first number includes you. Choose **邀请入住** to welcome a guest for two food and two water. New residents start on woodcutting. Use the dropdown to switch to stone gathering, farming, water collection, study or rest.
+Build a shelter, keep the fire lit and leave room for new arrivals. A group moves in every 20 seconds if food and water can cover the next minute. Click **人口** to see the population, including you, and the housing capacity.
 
-Build the workbench and visit the forest. When the next visitor needs a bed, select **查看升级** and build the loft with 14 wood and 6 stone. It lifts the housing limit from two to four. A later housing upgrade makes room for seven.
+Each resident needs 0.5 food and 0.5 water per minute, even while idle. Residents leave two of each in reserve for you. When supplies run short, farming and water collection continue while other jobs wait. Build a collector and a garden so the town can feed itself.
 
-Workers leave two food and two water in reserve. If you see **缺饭水**, gather more supplies. Work resumes automatically. You can finish both chapters alone as well.
+Use **自动分工** to assign workers automatically as the town grows. To move 100 workers by hand, choose **100**, tap minus on one job and plus on another. You can also type the headcount directly. A manual change switches off automatic assignment.
+
+With two people and a workbench, spend 14 wood and 6 stone on a loft (**阁楼**) to expand from 4 places to 16. The next upgrade (**长街**) raises capacity to 64 and unlocks builders (**营造**). Each extra place costs 2 wood and 1 stone. Keep lumberjacks and stone gatherers at work and the town can grow into the thousands.
 
 ## Play from the keyboard
 
