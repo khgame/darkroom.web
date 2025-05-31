@@ -17,7 +17,14 @@ export type Resource =
 export type Cost = Partial<Record<Resource, number>>;
 export type Status = "ready" | "playing" | "paused" | "dead" | "won";
 export type Weather = "clear" | "rain" | "fog" | "cold";
+export type SurveyMode = "walk" | "chart" | "shield" | "ink";
+export type RescuePlan = "beds" | "lodge" | "relay";
+export interface SurveyOrder {
+  mode: SurveyMode;
+  crew?: Job | "idle";
+}
 export interface Task {
+  survey?: SurveyOrder;
   kind:
     | "build"
     | "research"
@@ -144,6 +151,8 @@ export interface GameState {
   buildings: Record<string, number>;
   technologies: string[];
   discoveries: Record<string, number>;
+  investigations: string[];
+  rescue: { plan: RescuePlan; admitted: number };
   disabled: string[];
   cooldowns: Record<string, number>;
   cooldownStarted: Record<string, number>;
@@ -211,6 +220,8 @@ export type Action =
         | "continue";
     }
   | { type: "auto-jobs"; enabled: boolean }
+  | { type: "rescue"; plan: RescuePlan }
+  | { type: "survey"; id: string; mode: SurveyMode; assisted: boolean }
   | { type: "assign"; job: Job; count: number }
   | { type: "gather"; id: Resource }
   | { type: "gather-plan"; id: Resource; target: number }

@@ -1,4 +1,6 @@
 import type { Campaign, Cost, GameState, SpecialId } from "./model.ts";
+import { clues, hasEvidence } from "./investigation.ts";
+import { provisionHearth } from "./settlement.ts";
 
 export interface TrailChoice {
   id: string;
@@ -9,6 +11,8 @@ export interface TrailChoice {
   health: number;
   sanity: number;
   check?: { attribute: SpecialId; value: number };
+  blocked?: string;
+  aside?: string;
 }
 export interface TrailStep {
   id: string;
@@ -103,7 +107,7 @@ export const TRAIL: TrailStep[] = [
         "拆开杂音，锁定原频率",
         { knowledge: 6, charge: 3 },
         55,
-        "你把水声当作节拍，找到藏在杂音里的频率。",
+        "你把水声当作节拍，找到藏在杂音里的频率。你和铃约定，以三声短响呼叫。",
         0,
         0,
         { attribute: "intelligence", value: 3 },
@@ -226,19 +230,19 @@ export const TRAIL: TrailStep[] = [
     name: "选择一座怎样的桥",
     chapter: 1,
     place: "涨水桥头",
-    text: "两根绳子已经够你过去。铃的信号却说，苇叔的腿不能走太远。你要把路修到什么程度？这会决定最后的返程。",
+    text: "两根绳够你过去。铃却说，苇叔伤了腿。回来时，他怎么过河？",
     reward: { knowledge: 6 },
     choices: [
       option(
         "shared",
-        "搭起能承重的木桥",
+        "承重木桥",
         { wood: 26, metal: 5, fiber: 10, gear: 2 },
         85,
         "木桥能并排走两个人。守闸人开始把自己的旧门板搬过来。",
       ),
       option(
         "rope",
-        "只做一条轻便索道",
+        "轻便索道",
         { wood: 8, fiber: 12, scrap: 4 },
         65,
         "索道比木桥更快建成。你记下它的载重：每次只能过一个人。",
@@ -338,7 +342,7 @@ export const TRAIL: TrailStep[] = [
     name: "穿过会叫你名字的林子",
     chapter: 2,
     place: "黑松林",
-    text: "树背后有人喊你的名字。声音像旧镇的记忆匣，甚至说出你留在笔记里的那句话。地上有一张纸：别回答完整的名字。",
+    text: "树背后有人喊你的名字。地上有一张纸，铅笔印戳破了纸背。别回答完整的名字。",
     reward: { knowledge: 7 },
     choices: [
       option(
@@ -355,7 +359,7 @@ export const TRAIL: TrailStep[] = [
         "找出每次回声的重复缺口",
         { knowledge: 8, charge: 2 },
         55,
-        "那不是记忆，是一段卡住的录音。你数着缺口，离开它的范围。",
+        "你找到了录音的接缝。每次接缝前，都能听见笔尖划过纸面。你合上笔记，那支笔还在写。",
         1,
         3,
         { attribute: "intelligence", value: 4 },
@@ -551,15 +555,33 @@ export const TRAIL: TrailStep[] = [
     name: "约定最后的集合地点",
     chapter: 3,
     place: "旧水电站",
-    text: "电站的发射机能让雪脊听见你。铃说出三声短响，这次，频道里有四个不同的声音依次回应。没有人说自己叫什么。",
+    text: "铃把收、发两条纸带对准同一道刻线。你想起渡河那天，林子里只回了两声。再过一轮，雪脊就该换人守听了。",
     reward: { food: 6, water: 6 },
     choices: [
       option(
         "broadcast",
-        "给雪脊发出可验证的路标",
+        "照约定发出三声",
         { charge: 6, circuit: 2, crystal: 2 },
         65,
-        "他们会在月亮经过钟塔时出发。你们要在雪线下面接到他们。",
+        "三声短响后，四个人先后回应。没人报姓名。你们约好月过钟塔，在雪线下碰头。",
+      ),
+      option(
+        "silence",
+        "停发第三声",
+        { charge: 8, circuit: 2, crystal: 2 },
+        95,
+        "你只发了两声。第三拍，接收纸带上多了一道短痕。铃一直看着你的手。晚一轮才有四个人回话，约好月过钟塔在雪线下见。",
+        0,
+        3,
+      ),
+      option(
+        "retest",
+        "停发第三声，再改间隔复测",
+        { charge: 10, circuit: 2, crystal: 2 },
+        125,
+        "你只发了两声，第三拍从接收端传来。你把间隔拉长一倍，第二响后拔掉发射线。纸带上的第三声也晚了一拍。两轮后四个人回话，约好月过钟塔在雪线下见。",
+        0,
+        5,
       ),
     ],
   },
@@ -621,7 +643,7 @@ export const TRAIL: TrailStep[] = [
     name: "与守灯的人相遇",
     chapter: 4,
     place: "雪脊",
-    text: "雪里的人提着三盏小灯，其中一盏早已经灭了。“我们以为你们只会带走好的那盏。”他们把坏灯举得最高。",
+    text: "四个声音，你一一认了出来。第五个守灯人刚从山口收灯回来。三盏小灯早灭了一盏。“我们以为你们只会带走好的那盏。”他们把坏灯举得最高。",
     reward: { circuit: 4, knowledge: 7 },
     choices: [
       option(
@@ -667,7 +689,7 @@ export const TRAIL: TrailStep[] = [
     name: "带所有人渡过涨水桥",
     chapter: 4,
     place: "涨水桥头",
-    text: "桥边的灯还在。现在，路上共有七个人。你的早先准备终于不再只是一段笔记：它要承受真实的重量。",
+    text: "桥边的灯还在。铃、苇和五位守灯人都在等你带他们过河。",
     reward: { knowledge: 10 },
     choices: [
       option(
@@ -712,6 +734,62 @@ export const createCampaign = (): Campaign => ({
   startedAt: null,
   completedAt: null,
 });
+
+export const LAKE_NOTE =
+  "湖岸异闻 · 水面以下。岸上只有十几扇窗。水里亮着一座城。铃念到最后一个名字时，关着的收音机先答了到。";
+
+export function signalReady(s: GameState): boolean {
+  return clues.filter(({ id }) => hasEvidence(s, id)).length >= 2;
+}
+
+export function signalTested(choice?: string): boolean {
+  return choice === "silence" || choice === "retest";
+}
+
+function forestVoice(memory?: string) {
+  switch (memory) {
+    case "restore":
+      return "旧镇的名字一个个响起来，次序和你修好的记忆匣分毫不差。最后一个名字是你的。";
+    case "broadcast":
+      return "“我们记得他们。”那晚听见你广播的声音又回来了。这次，它念出了你只写在笔记里的名字。";
+    case "trade":
+      return "你听见卖掉记忆匣时没听完的半句话。那句话的后半截，是你今天才写进笔记的一行字。";
+    default:
+      return "树后有人喊你的名字。接着，它念出你写在笔记背面、从没念出声的那句话。";
+  }
+}
+
+export function trailText(s: GameState, step: TrailStep): string {
+  const { bridge, call, names } = s.campaign.choices;
+  switch (step.id) {
+    case "names":
+      return forestVoice(s.quests.memory) + "脚边一张纸，铅笔印戳破了纸背。别回答完整的名字。";
+    case "crossing":
+      if (bridge === "rope")
+        return "索道在水面上拧了半圈才停。另一岸，靴印从泥地走进林子。铃已经离开河边了。";
+      break;
+    case "call":
+      if (signalReady(s))
+        return step.text + (names === "reason"
+          ? "你把林中录音的缺口画在第三拍上。"
+          : "铃把两页调查记录压在电键旁，第三拍的位置留着空白。");
+      break;
+    case "warmth":
+      if (signalTested(call))
+        return "铃把纸带折好，递给你。“到了雪线上，问问他们是谁按的电键。”" + step.text;
+      break;
+    case "lightkeepers":
+      if (signalTested(call))
+        return step.text + "你展开纸带。守灯人递来他们的值班簿。第三拍那一栏也写着“收到”。";
+      break;
+    case "homeward":
+      return step.text + (bridge === "rope"
+        ? "索道一次只能吊起一个人。苇不肯走，直到铃在对岸把手电晃了两下。"
+        : "旧门板上的漆磨掉了，木桥还稳。你让铃扶着苇并肩走在前面，自己提灯压后。");
+  }
+  return step.text;
+}
+
 export function trailChoice(
   s: GameState,
   step: TrailStep,
@@ -720,6 +798,17 @@ export function trailChoice(
   const raw = step.choices.find((c) => c.id === id);
   if (!raw) return;
   const c = { ...raw, cost: { ...raw.cost } };
+  if (step.id === "names") c.outcome = forestVoice(s.quests.memory) + c.outcome;
+  if (step.id === "call" && signalTested(id)) {
+    if (!signalReady(s)) c.blocked = "先在两处地点取得调查记录";
+    if (s.campaign.choices.names === "reason")
+      c.outcome += "你把录音的接缝对准纸带。接收机印下的时刻，比你第一次按键还早一秒。";
+  }
+  if (signalTested(s.campaign.choices.call)) {
+    if (step.id === "lightkeepers")
+      c.outcome += "两边的值班簿都把第三声记在了接收栏。";
+    if (step.id === "hearth") c.aside = LAKE_NOTE;
+  }
   // Earlier actions change actual later preparation and risk, not just the epilogue.
   if (step.id === "banks" && s.quests["river-help"] === "unite") {
     c.cost.wood = Math.max(0, (c.cost.wood || 0) - 10);
@@ -736,11 +825,13 @@ export function trailChoice(
     c.cost.fiber = 14;
     c.seconds += 20;
     c.health += 4;
+    c.outcome = "你补了两回绳结。索道把最后一个人送到对岸时，铃数了七遍，七个人，一个不少。";
   }
   if (step.id === "hearth" && s.campaign.choices.power === "share") {
     c.cost.food = Math.max(0, (c.cost.food || 0) - 4);
     c.cost.water = Math.max(0, (c.cost.water || 0) - 4);
   }
+  if (step.id === "hearth") provisionHearth(s, c.cost);
   return c;
 }
 export function campaignEnding(s: GameState): string {

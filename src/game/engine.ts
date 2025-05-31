@@ -5,7 +5,9 @@ import {
   packWeight,
   rank,
 } from "./character.ts";
+import { clues, evidenceText, hasEvidence, methods, returnCrew, surveyCrew, surveyTerms } from "./investigation.ts";
 import {
+  canRelay, emptyRescue, guestRecord, PARTY, readyForRescue, settleParty,
   JOBS, advanceTown, available, balanceJobs, beds, emptyTown, jobAvailable,
   population, shifts, townName, upgradeReady,
 } from "./settlement.ts";
@@ -32,6 +34,7 @@ import {
   TRAIL,
   createCampaign,
   trailChoice,
+  trailText,
   campaignEnding,
 } from "./campaign.ts";
 import {
@@ -119,6 +122,8 @@ export function createGame(meta?: Meta, seed = 20261002): GameState {
     town: emptyTown(),
     technologies: [],
     discoveries: {},
+    investigations: [],
+    rescue: emptyRescue(),
     disabled: [],
     cooldowns: {},
     cooldownStarted: {},
@@ -389,6 +394,16 @@ function outputsFit(s: GameState, output: Cost): boolean {
   );
 }
 export function actionReason(s: GameState, action: Action): string | null {
+  if (action.type === "rescue") {
+    if (!["playing", "paused"].includes(s.status) || s.event || !readyForRescue(s))
+      return "翻过雪脊后选择安置地点";
+    if (s.task?.kind === "trail" && s.task.id === "hearth") return "已开始安置";
+    if (action.plan === "lodge" && !s.buildings.shelter) return "先建避难所";
+    if (action.plan === "lodge" && beds(s) > Number.MAX_SAFE_INTEGER - PARTY)
+      return "住房已达上限";
+    if (action.plan === "relay" && !canRelay(s)) return "需要承重木桥或两岸供电";
+    return ["beds", "lodge", "relay"].includes(action.plan) ? null : "未知安置计划";
+  }
   if (action.type === "assign" || action.type === "auto-jobs") {
     if (!["playing","paused"].includes(s.status)) return "先开始或继续旅程";
     if (s.event) return "先回应眼前的事件";
@@ -546,6 +561,28 @@ export function actionReason(s: GameState, action: Action): string | null {
         ? "先补充食物和清水"
         : null;
   }
+  if (action.type === "survey") {
+    const { id, mode, assisted } = action;
+    const clue = clues.find(c => c.id === id);
+    const method = methods.find(m => m.id === mode);
+    if (!clue || !method || typeof assisted !== "boolean") return "未知调查方式";
+    if (s.task && (s.task.kind !== "explore" || s.task.id !== id))
+      return "先完成当前行动";
+    if (s.task?.survey || hasEvidence(s, id)) return "已有调查或记录";
+    if ((s.discoveries[id] || 0) + 1 >= clue.visit) return "这趟即可取得证据";
+    if (method.tech && !s.technologies.includes(method.tech)) return "尚未掌握这门手艺";
+    if (assisted && !surveyCrew(s, id)) return "暂无可随行的居民";
+    if (!s.task) {
+      const reason = actionReason(s, { type: "explore", id });
+      if (reason) return reason;
+    }
+    const cost = { ...(s.task ? {} : place(id).cost) };
+    for (const [key, n] of Object.entries(method.cost)) {
+      const r = key as Resource;
+      cost[r] = (cost[r] || 0) + n;
+    }
+    return canAfford(s, cost) ? null : "补给不足，需要" + formatCost(cost);
+  }
   if (s.task) return `正在${taskLabel(s.task)}`;
   if (action.type === "experiment") {
     if (!s.technologies.includes("agents") || !s.buildings.radio)
@@ -564,6 +601,7 @@ export function actionReason(s: GameState, action: Action): string | null {
     if (step.id !== action.id) return "先完成眼前这段旅程";
     const choice = trailChoice(s, step, action.choice);
     if (!choice) return "未知路线";
+    if (choice.blocked) return choice.blocked;
     if (
       choice.check &&
       s.character.attributes[choice.check.attribute] < choice.check.value
@@ -698,7 +736,9 @@ function award(s: GameState): void {
 function die(s: GameState): void {
   s.health = 0;
   s.status = "dead";
+  const stopped = s.task;
   s.task = null;
+  returnCrew(s, stopped);
   s.event = null;
   log(
     s,
@@ -792,6 +832,24 @@ export function act(s: GameState, action: Action): void {
     return;
   }
   switch (action.type) {
+    case "rescue":
+      s.rescue.plan = action.plan;
+      log(s, "七人归队 · " + ({ beds: "先留空床", lodge: "添建通铺", relay: "下游接应" })[action.plan]);
+      return;
+    case "survey": {
+      if (!s.task) act(s, { type: "explore", id: action.id });
+      const task = s.task!;
+      const crew = action.assisted ? surveyCrew(s, action.id) : undefined;
+      const order: NonNullable<Task["survey"]> = { mode: action.mode, ...(crew ? { crew } : {}) };
+      const terms = surveyTerms(order);
+      pay(s, terms.cost);
+      if (crew && crew !== "idle") s.town.jobs[crew]--;
+      task.survey = order;
+      task.remaining += terms.seconds;
+      task.total += terms.seconds;
+      log(s, `${place(task.id).name} · ${terms.name}，多留 ${terms.seconds} 秒。${crew ? "1 人离岗随行，回来后归队。" : "独自前往。"}`, "story");
+      return;
+    }
     case "auto-jobs":
       s.town.automatic = action.enabled;
       balanceJobs(s);
@@ -1077,6 +1135,7 @@ export function act(s: GameState, action: Action): void {
         "warning",
       );
       s.task = null;
+      returnCrew(s, task);
       return;
     }
     case "ritual":
@@ -1154,6 +1213,7 @@ function finishTask(s: GameState, task: Task): void {
       s.sanity = clamp(s.sanity - choice.sanity);
       experience(s, 20);
       journal(s, `${step.place} · ${step.name}：${choice.outcome}`);
+      if (choice.aside) journal(s, choice.aside);
       log(
         s,
         `${choice.outcome} 收获${formatCost(step.reward)}。`,
@@ -1162,6 +1222,9 @@ function finishTask(s: GameState, task: Task): void {
       );
       if (s.campaign.step === TRAIL.length) {
         s.campaign.completedAt = s.seconds;
+        settleParty(s);
+        journal(s, guestRecord(s));
+        log(s, guestRecord(s), "good");
         s.status = "won";
         s.ending = campaignEnding(s);
         s.meta.fate += 10;
@@ -1224,6 +1287,7 @@ function finishTask(s: GameState, task: Task): void {
     }
     case "explore": {
       const zone = ZONES.find((z) => z.id === task.id)!;
+      returnCrew(s, task);
       const visits = s.discoveries[zone.id] || 0;
       // Settle against the same visit count used for the departure preview.
       const rewards = expeditionRewards(s,zone);
@@ -1237,6 +1301,11 @@ function finishTask(s: GameState, task: Task): void {
       }
       s.discoveries[zone.id] = visits + 1;
       experience(s, visits < zone.stories.length ? 12 : 3);
+      if (task.survey) {
+        s.investigations.push(zone.id);
+        risk.sanity += surveyTerms(task.survey).loss;
+        journal(s, evidenceText(zone.id));
+      }
       const damage = risk.damage * (0.6 + random(s) * 0.4);
       s.health = clamp(s.health - damage);
       s.sanity = clamp(s.sanity - risk.sanity);
@@ -1251,12 +1320,16 @@ function finishTask(s: GameState, task: Task): void {
           : familiar[visits % familiar.length];
       if (visits < zone.stories.length) journal(s, `${zone.name}：${story}`);
       const job = siteJob(zone);
+      const lead = clues.find(c => c.id === zone.id);
+      const investigation = task.survey
+        ? `调查记录 · ${evidenceText(zone.id)}${task.survey.crew ? " 随行者已归队。" : ""}`
+        : lead && !hasEvidence(s, zone.id) ? `可随行调查 · ${lead.lead}。` : "";
       const benefit = !visits && job ? `${job.name}每人每分钟 +1。` : "";
       const clue = visits+1 === zone.stories.length ? routeHint(s,zone)+"。" : "";
       const carried = formatCost(gained) || "仓库已满";
       log(
         s,
-        `${zone.name} · ${story} ${benefit}${clue}入库 ${carried}。生命 −${Math.round(damage)}，理智 −${Math.round(risk.sanity)}。`,
+        `${zone.name} · ${story} ${benefit}${clue}${investigation}入库 ${carried}。生命 −${Math.round(damage)}，理智 −${Math.round(risk.sanity)}。`,
         "story",
         "discovery",
       );
@@ -1376,7 +1449,9 @@ export function tick(s: GameState, elapsed: number): void {
     const work = residentWork(s);
     const rates = work.rates;
     const previousTown = townName(s);
+    const admitted = s.rescue.admitted;
     const arrivals = advanceTown(s, work);
+    if (admitted !== s.rescue.admitted) log(s, guestRecord(s), "good", "milestone");
     if (arrivals && (previousTown !== townName(s) || population(s) === 2 || population(s) === beds(s))) {
       const note = population(s) === beds(s) ? "住房已满，打开人口册扩建。" :
         s.town.automatic ? "已自动分配岗位。" : "打开人口册分配岗位。";
@@ -1566,7 +1641,7 @@ export function nextGoal(s: GameState): {
     const step = TRAIL[s.campaign.step];
     return {
       title: step.name,
-      text: `第二章 · ${step.place}。${step.text}`,
+      text: `第二章 · ${step.place}。${trailText(s, step)}`,
       tab: "trail",
       action: `trail:${step.id}`,
     };

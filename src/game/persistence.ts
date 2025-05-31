@@ -1,7 +1,8 @@
-import { INTERVAL, JOBS, UPGRADES, available, beds, emptyTown, jobAvailable, population, upgradeReady } from "./settlement.ts";
-import { landmarks } from "./exploration.ts";
+import { clues, hasEvidence, methods } from "./investigation.ts";
+import { canRelay, emptyRescue, PARTY, readyForRescue, INTERVAL, JOBS, UPGRADES, available, beds, emptyTown, jobAvailable, population, upgradeReady } from "./settlement.ts";
+import { canReach, landmarks, place } from "./exploration.ts";
 import { createCharacter } from "./character.ts";
-import { TRAIL, createCampaign } from "./campaign.ts";
+import { TRAIL, createCampaign, signalReady, signalTested } from "./campaign.ts";
 import { JUNK, SPECIAL } from "./rpg-content.ts";
 import { ALL_QUESTS, RETURN_STORIES } from "./return-stories.ts";
 import {
@@ -64,6 +65,8 @@ export function parseSave(text: string): Envelope {
   if (s.junk === undefined) s.junk = {};
   if (s.quests === undefined) s.quests = {};
   if (s.campaign === undefined) s.campaign = createCampaign();
+  if (s.rescue === undefined) s.rescue = emptyRescue();
+  if (s.investigations === undefined) s.investigations = [];
   // Legacy saves stored one job per resident. Count jobs once and discard the
   // old keys. Idle residents contribute to population without taking a post.
   const hasRoster = s.town === undefined && s.residents !== undefined;
@@ -300,13 +303,29 @@ export function parseSave(text: string): Envelope {
   const dataTown = s.town;
   const whole = (n: unknown, max = Number.MAX_SAFE_INTEGER) =>
     finite(n, 0, max) && Number.isSafeInteger(n);
+  if (!Array.isArray(s.investigations) ||
+      new Set(s.investigations).size !== s.investigations.length ||
+      !s.investigations.every(id => clues.some(c => c.id === id) && town.discoveries[id] > 0))
+    throw new Error("调查记录无效");
+  const { call } = town.campaign.choices;
+  if (signalTested(call) && !signalReady(town))
+    throw new Error("信号证据不足");
+  if (!record(s.rescue) || !["beds", "lodge", "relay"].includes(town.rescue.plan) ||
+      !whole(s.rescue.admitted, PARTY) ||
+      (campaign.completedAt === null && (s.rescue.admitted ||
+        (s.rescue.plan !== "beds" && !readyForRescue(town)))) ||
+      (s.rescue.plan === "relay" && (s.rescue.admitted || !canRelay(town))) ||
+      (s.rescue.plan === "lodge" && (!town.buildings.shelter ||
+        (campaign.completedAt !== null && s.rescue.admitted !== PARTY))))
+    throw new Error("安置记录无效");
   if (!record(dataTown) || !record(dataTown.jobs) ||
       typeof dataTown.automatic !== "boolean" ||
       !whole(dataTown.population) || population(town) < 1 ||
       !whole(dataTown.housing, Number.MAX_SAFE_INTEGER - 64) ||
       !whole(dataTown.labor, 9) || !whole(dataTown.growthSeconds, INTERVAL-1) ||
       (!town.buildings.cottages && (dataTown.housing || dataTown.labor)) ||
-      population(town) > beds(town) ||
+      population(town) <= town.rescue.admitted || population(town) > beds(town) ||
+      !Number.isSafeInteger(beds(town)) ||
       Object.keys(dataTown.jobs).length !== JOBS.length ||
       !JOBS.every(({id}) => whole(town.town.jobs[id], population(town)-1) &&
         (!town.town.jobs[id] || jobAvailable(town,id))) ||
@@ -418,6 +437,19 @@ export function parseSave(text: string): Envelope {
       task.remaining > task.total
     )
       throw new Error("行动数据无效");
+    if (task.survey !== undefined) {
+      const order = task.survey;
+      if (task.kind !== "explore" || !record(order) ||
+          !clues.some(c => c.id === task.id && (town.discoveries[c.id] || 0) + 1 < c.visit) ||
+          !canReach(town, place(task.id as string)) || hasEvidence(town, task.id as string) ||
+          !methods.some(m => m.id === order.mode && (!m.tech || town.technologies.includes(m.tech))) ||
+          (order.crew !== undefined && order.crew !== "idle" &&
+            !JOBS.some(j => j.id === order.crew && jobAvailable(town, j.id))))
+        throw new Error("随行调查无效");
+    }
+    if (task.kind === "trail" && task.id === "call" &&
+        signalTested(task.choice as string | undefined) && !signalReady(town))
+      throw new Error("在途信号证据不足");
     const lists = {
       build: BUILDINGS,
       research: TECHNOLOGIES,

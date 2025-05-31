@@ -95,15 +95,16 @@ export const emptyTown = (): GameState["town"] => ({
 });
 export const population = (s: GameState) => s.town.population;
 export const available = (s: GameState) =>
-  population(s) - 1 - Object.values(s.town.jobs).reduce((a, b) => a + b, 0);
+  population(s) - 1 - away(s) - Object.values(s.town.jobs).reduce((a, b) => a + b, 0);
 export const beds = (s: GameState) =>
-  s.buildings.cottages
+  (s.rescue.plan === "lodge" && s.campaign.completedAt !== null ? PARTY : 0) +
+  (s.buildings.cottages
     ? 64 + s.town.housing
     : s.buildings.loft
       ? 16
       : s.buildings.shelter
         ? 4
-        : 1;
+        : 1);
 export const townName = (s: GameState) => {
   const n = population(s);
   return n >= 10000
@@ -135,7 +136,7 @@ export function jobAvailable(s: GameState, job: Job) {
 // Recalculate only on arrivals or construction, never once per inhabitant.
 export function balanceJobs(s: GameState) {
   if (!s.town.automatic) return;
-  const n = population(s) - 1;
+  const n = population(s) - 1 - away(s);
   const jobs = emptyTown().jobs;
   let free = n;
   function staff(id: Job, wanted: number) {
@@ -160,7 +161,7 @@ export function shifts(s: GameState, base: Cost) {
   const rates: Cost = { ...base };
   const short: ("food" | "water")[] = [];
   const need: ("food" | "water")[] = [];
-  const space = beds(s) - population(s);
+  const space = beds(s) - population(s) - reservedBeds(s);
   // Recruitment slows relative to city size. A fixed percentage every
   // twenty seconds would multiply the population out of scale in one run.
   const n = population(s);
@@ -210,7 +211,7 @@ export function shifts(s: GameState, base: Cost) {
         Math.floor(effort / 10),
         materials,
         target - space,
-        Number.MAX_SAFE_INTEGER - beds(s),
+        Number.MAX_SAFE_INTEGER - beds(s) - (readyForRescue(s) && s.rescue.plan === "lodge" ? PARTY : 0),
       )
     : 0;
   if (built) {
@@ -221,7 +222,7 @@ export function shifts(s: GameState, base: Cost) {
   const blocked = !s.buildings.shelter
     ? "需要避难所"
     : !space
-      ? "住房已满"
+      ? reservedBeds(s) ? "为归队留床" : "住房已满"
       : !s.fire
         ? "篝火熄灭"
         : need.length
@@ -257,7 +258,53 @@ export function advanceTown(s: GameState, work: ReturnType<typeof shifts>) {
   town.growthSeconds++;
   if (town.growthSeconds < INTERVAL) return 0;
   town.growthSeconds = 0;
+  s.rescue.admitted += Math.min(work.batch, pendingGuests(s));
   town.population += work.batch;
   balanceJobs(s);
   return work.batch;
+}
+
+// A companion is still fed at home but cannot work two shifts at once.
+export function away(s: GameState) {
+  return s.task?.kind === "explore" && s.task.survey?.crew ? 1 : 0;
+}
+
+export const PARTY = 7;
+export const emptyRescue = (): GameState["rescue"] => ({
+  plan: "beds", admitted: 0,
+});
+export const readyForRescue = (s: GameState) =>
+  !!s.campaign.choices.avalanche && !s.campaign.choices.hearth;
+export function reservedBeds(s: GameState) {
+  if (!readyForRescue(s) || s.rescue.plan !== "beds") return 0;
+  return Math.min(PARTY, beds(s) - population(s));
+}
+export function pendingGuests(s: GameState) {
+  return s.campaign.completedAt !== null && s.rescue.plan === "beds"
+    ? PARTY - s.rescue.admitted : 0;
+}
+export function canRelay(s: GameState) {
+  return s.campaign.choices.bridge === "shared" || s.campaign.choices.power === "share";
+}
+export function provisionHearth(s: GameState, cost: Cost) {
+  if (s.rescue.plan === "lodge") {
+    cost.wood = (cost.wood || 0) + PARTY * 2;
+    cost.stone = (cost.stone || 0) + PARTY;
+  } else if (s.rescue.plan === "relay") {
+    cost.food = Math.max(0, (cost.food || 0) - 3);
+    cost.water = Math.max(0, (cost.water || 0) - 3);
+  }
+}
+// Called exactly once, after the last decision. The free beds and the
+// annex are physical capacity; guests waiting for housing have no jobs.
+export function settleParty(s: GameState) {
+  const n = s.rescue.plan === "relay" ? 0 :
+    Math.min(PARTY, beds(s) - population(s));
+  s.town.population += n;
+  s.rescue.admitted = n;
+  balanceJobs(s);
+}
+export function guestRecord(s: GameState) {
+  const local = s.rescue.admitted;
+  return `接回七人 · 入住 ${local} 人，暂住 ${pendingGuests(s)} 人，下游 ${s.rescue.plan === "relay" ? PARTY : 0} 人。`;
 }
