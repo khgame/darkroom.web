@@ -82,4 +82,4 @@ npm run test:site
 
 碰到问题，欢迎[提交 Issue](https://github.com/khgame/darkroom.web/issues/new)，写下设备与浏览器、当时的目标、操作步骤和实际结果。讨论剧情时请在标题标明剧透，截图记得遮住私人信息。
 
-本仓库暂未指定开源许可证。代码与美术的使用授权请先联系维护者确认。
+本项目采用 [MIT 许可证](LICENSE)。[美术来源与制作说明](public/art/README.md)。
