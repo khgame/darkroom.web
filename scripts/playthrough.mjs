@@ -5,6 +5,7 @@ import { actionReason, createGame, tick, act } from "../src/game/engine.ts";
 import {
   BUILDINGS,
   GATHER,
+  INCIDENTS,
   RECIPES,
   TECHNOLOGIES,
   ZONES,
@@ -67,7 +68,13 @@ export function decide(s, route = ROUTE) {
   )
     return { type: "continue" };
   if (s.status !== "playing") return null;
-  if (s.event) return { type: "choose", index: 1 };
+  if (s.event) {
+    const choices = INCIDENTS.find((e) => e.id === s.event).choices;
+    const preferred = { type: "choose", index: 1 };
+    if (!actionReason(s, preferred)) return preferred;
+    const index = choices.findIndex((_, i) => !actionReason(s, { type: "choose", index: i }));
+    return index < 0 ? null : { type: "choose", index };
+  }
   if (!s.lit) return { type: "fire" };
   if (s.hunger < 55 && !actionReason(s, { type: "eat" }))
     return { type: "eat" };

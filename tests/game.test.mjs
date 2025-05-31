@@ -8,7 +8,7 @@ import {
   CAPS,
 } from "../src/game/engine.ts";
 import { parseSave, serializeSave, loadGame } from "../src/game/persistence.ts";
-import { simulate } from "../scripts/playthrough.mjs";
+import { decide, simulate } from "../scripts/playthrough.mjs";
 const started = () => {
   const s = createGame();
   act(s, { type: "start" });
@@ -147,6 +147,17 @@ test("ritual can fail without destroying the beacon and cannot finish twice", ()
   act(s, { type: "ritual" });
   assert.equal(s.task, null);
   assert.equal(s.meta.fate, fate);
+});
+test("the playthrough can resolve a fire event without spending unavailable wood", () => {
+  const s = started();
+  s.event = "whisper";
+  assert.deepEqual(decide(s), { type: "choose", index: 1 });
+  s.resources.wood = 1;
+  const choice = decide(s);
+  assert.equal(actionReason(s, choice), null);
+  act(s, choice);
+  assert.equal(s.event, null);
+  assert.equal(s.resources.wood, 1);
 });
 test("complete fresh runs reach the ending without free resources across varied worlds", () => {
   for (let seed = 1; seed <= 12; seed++) {
