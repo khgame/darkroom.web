@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://khgame.github.io/darkroom.web/"><img src="docs/images/cover.jpg" width="100%" alt="小黑屋 · Darkroom — 点一堆火，等一个回音。点击开始游戏"></a>
+  <a href="https://khgame.github.io/darkroom.web/"><img src="docs/images/cover.jpg" width="100%" alt="小黑屋 · 山那边，有人比你先点了灯。点击开始游戏"></a>
 </p>
 
 <h3 align="center">
@@ -19,15 +19,23 @@
 
 回程时，桥边站着七个人。
 
-[![第二章「涨水桥头」实机画面，木桥和索道需要的材料、工期和风险各不相同](docs/images/trail.jpg)](docs/images/trail.jpg)
+[![第二章「两岸之间」实机画面，木桥和索道需要的材料、工期和风险各不相同](docs/images/trail.jpg)](docs/images/trail.jpg)
 
 ## 从一间黑屋，到山那头的信号
 
-| [![营地实机画面，长街亮起了灯，总人口 10,120，右侧可以打开人口册](docs/images/camp.jpg)](docs/images/camp.jpg) | [![远方实机画面，沿河岸、旧镇和观星台追踪最后一枚印记](docs/images/explore.jpg)](docs/images/explore.jpg) |
+| [![营地实机画面，山谷亮起万家灯火，总人口 10,120，右侧可直接调岗](docs/images/camp.jpg)](docs/images/camp.jpg) | [![远方实机画面，沿河岸、旧镇和观星台追踪最后一枚印记](docs/images/explore.jpg)](docs/images/explore.jpg) |
 | :--- | :--- |
 | **从四人小屋到万人长街**　出门前，分些人去采石。等你带着木材从林缘回来，石料就够搭阁楼了。再往后，留下多少人种田、调多少人去盖房，都由你定。 | **沿着渡口图往东走**　旧水轮下压着一张地图。往南的支流通向沼泽，那里藏着能养活整条街的野稻。往东的断墙里，刻着第一枚印记。 |
 
 第一章要找回三枚印记，守住信标亮起的 90 秒。第二章有 28 段旅途和 3 个结局。走完主线，还可以回河岸、旧镇和观星台，看看当年遇到的人过得如何。
+
+## 你只发了两声
+
+河里捞出的星图是干的。旧镇的名单上，墨水还没干。
+
+下次出门，可以多带一份食物和清水，顺路查一查。让一人同行，调查时间就减半。要是派走了汲水的人，这趟出门前，最好先看看水缸还剩多少。
+
+在两处地点找到证据，翻开「笔记」里的「信号」。到了旧水电站，试试在第三声响起前，松开发报键。
 
 ## 第一个夜晚
 
@@ -38,7 +46,7 @@
 
 集水器和菜园能养活更多人。沿水渠修起长街后，住房增至 **64 人**，营造队还可以继续盖房。打开[人口册](docs/field-guide.md#人口与扩建)，按百人、千人调动劳力，或开启自动分工，让城市在你远行时继续生长。
 
-[七处地点怎么走、每趟带回什么](docs/field-guide.md#从营地出发)
+[七处地点怎么走、每趟带回什么](docs/field-guide.md#从营地出发)　·　[查看手艺谱和调查代价](docs/field-guide.md#沿路调查)　·　[山谷木刻原画](docs/art-prompts.md)
 
 迷路时点「翻开目标」。喜欢敲命令，可以按 <kbd>/</kbd> 输入 `采集木材` 或 `探索 林缘`。随时按 <kbd>Space</kbd> 暂停。
 

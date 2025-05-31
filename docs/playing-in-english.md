@@ -41,6 +41,14 @@ Select a question mark to see where to scout first. A hollow diamond points to a
 
 Each location has three field notes. After the third, supply trips take 20% less time and carry 25% less risk, but yield only one knowledge. **搜索旧物** searches a previously visited site for salvage. Open **沿途见闻** to check what actually made it into storage.
 
+## Investigate on the way
+
+Open 研究 (Research) and select any of the 18 technologies. Amber highlights every prerequisite, including the selected technology itself. Tap the back arrow on a phone to return to the tree.
+
+At the river, old town, observatory or rift, expand 可选调查 (Optional investigation) to get evidence sooner. The basic search adds 30 seconds, one food, one water and four sanity points of damage. Uncheck 调 1 人同行 to go alone. A companion halves the extra time and sanity loss but leaves their job until the trip ends. Regular visits also reveal the evidence.
+
+Compare two locations in 笔记 → 信号 (Notes → Signal) before using the power station radio. After the avalanche, choose 留床 to reserve spare beds, 添通铺 to build seven more, or 下游接应 to arrange shelter downstream if you built the sturdy bridge or shared power. Only people who move in count toward your workforce.
+
 ## Play from the keyboard
 
 Press <kbd>/</kbd> to open the command box. Enter one command at a time. Actions have cooldowns and use the same resources as the buttons.
