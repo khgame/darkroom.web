@@ -45,7 +45,7 @@ async function checkGame(browser, url, width, height) {
   page.on("response", (response) => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
   });
-  page.on("requestfailed", (request) => errors.push(`Failed: ${request.url()}`));
+  page.on("requestfailed", (request) => errors.push(`Failed: ${request.url()} ${request.failure()?.errorText}`));
   page.setDefaultTimeout(12000);
 
   async function activate(selector) {
@@ -56,6 +56,20 @@ async function checkGame(browser, url, width, height) {
   }
   async function checkArt(selector) {
     await page.locator(selector).evaluate((image) => image.decode());
+  }
+
+  async function openTown() {
+    await activate("[data-camp-view=town]");
+    // Closing or reloading while the CSS background is still downloading
+    // cancels the request on slower connections. Verify the rendered asset.
+    await page.locator(".town-hero").evaluate(async (hero) => {
+      const background = getComputedStyle(hero).backgroundImage;
+      const src = background.match(/url\("([^"]+)"\)/)?.[1];
+      if (!src) throw new Error("Missing population panel background");
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    });
   }
 
   try {
@@ -87,13 +101,13 @@ async function checkGame(browser, url, width, height) {
     });
     await page.getByText("存档已导入。关闭设置后可继续。").waitFor();
     await activate("dialog .dialog-heading button");
-    await activate("[data-camp-view=town]");
+    await openTown();
     const job = page.getByRole("textbox", { name: "采石人数" });
     assert.equal(await job.inputValue(), "0");
     await activate(page.getByRole("button", { name: "增加采石人数" }));
     await activate("dialog .dialog-heading button");
     await page.reload();
-    await activate("[data-camp-view=town]");
+    await openTown();
     assert.equal(await job.inputValue(), "1");
     await activate('[data-plan="loft"]');
     await page.locator('[data-action="build:workbench"]').waitFor();
