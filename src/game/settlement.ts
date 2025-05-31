@@ -68,14 +68,19 @@ export const JOBS: {
   name: string;
   rate: number;
   facility?: string;
+  site?: string;
 }[] = [
-  { id: "wood", name: "伐木", rate: 6 },
-  { id: "stone", name: "采石", rate: 4 },
-  { id: "water", name: "汲水", rate: 4, facility: "collector" },
-  { id: "food", name: "务农", rate: 3, facility: "garden" },
+  { id: "wood", site: "forest", name: "伐木", rate: 6 },
+  { id: "stone", site: "quarry", name: "采石", rate: 4 },
+  { id: "water", site: "river", name: "汲水", rate: 4, facility: "collector" },
+  { id: "food", site: "marsh", name: "务农", rate: 3, facility: "garden" },
   { id: "knowledge", name: "研习", rate: 1, facility: "workbench" },
   { id: "housing", name: "营造", rate: 6, facility: "cottages" },
 ];
+
+export function jobRate(s: GameState, job: (typeof JOBS)[number]) {
+  return job.rate + (job.site && s.discoveries[job.site] ? 1 : 0);
+}
 
 export const RESERVE = 2;
 export const RATION = 0.5;
@@ -170,7 +175,7 @@ export function shifts(s: GameState, base: Cost) {
       (job.facility && s.disabled.includes(job.facility))
     )
       continue;
-    rates[job.id] = (rates[job.id] || 0) + job.rate * jobs[job.id];
+    rates[job.id] = (rates[job.id] || 0) + jobRate(s, job) * jobs[job.id];
   }
   for (const id of ["food", "water"] as const) {
     const gross = rates[id] || 0;

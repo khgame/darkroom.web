@@ -3138,11 +3138,6 @@ body::before {
 .stage-shell .atlas-canvas .world-map { display: grid; place-items: center; overflow: hidden; background: #ba9c68; }
 .atlas-plane { width: 100%; height: 100%; position: relative; }
 .stage-shell .atlas-plane .map-art { position: absolute; inset: 0; object-fit: cover; }
-.atlas-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: #68522c; }
-.atlas-route path { fill: none; stroke: #6d4c2a88; stroke-width: 2; stroke-dasharray: 5 6; }
-.atlas-route[data-travel] path { stroke: #6d4325; stroke-width: 3; animation: route-march 4s linear infinite; }
-.atlas-route[data-frozen] path { animation-play-state: paused; }
-@keyframes route-march { to { stroke-dashoffset: -44; } }
 .stage-shell .map-node { transform: translate(-50%, -50%); border-radius: 2px; background: transparent; box-shadow: none; }
 .stage-shell .map-node[data-locked] { opacity: .55; }
 .stage-shell .map-node[data-locked] .map-node-label { color: #5a4b37; background: #cdb58680; }
@@ -3171,7 +3166,6 @@ body::before {
   .stage-shell .attribute-portrait { height: 100px; }
   .stage-shell .special-leaf > div > p:not(.eyebrow) { font-size: 12px; line-height: 1.6; margin: 4px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .atlas-route[data-travel] path { animation: none; } }
 .stage-progress:empty { display: none; }
 .stage-shell .game-tabs button { white-space: nowrap; min-width: 0; padding: 0 8px; transform: none; font-size: 14px; }
 .stage-shell .game-tabs button > span { font-size: 9px; }

@@ -176,6 +176,8 @@ export interface Technology extends Definition {
   unlock: string;
 }
 export interface Zone extends Definition {
+  via?: string;
+  seal?: string;
   rewards: Cost;
   danger: number;
   sanity: number;

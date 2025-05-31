@@ -90,6 +90,11 @@ async function checkGame(browser, url, width, height) {
     assert.equal(Number(await wood.textContent()), after, "Saved wood supply");
     await activate("[data-tab=explore]");
     await checkArt(".map-art");
+    await activate("[data-region=ruins]");
+    await activate("[data-route-next=river]");
+    assert.match(await page.locator(".region-benefit").innerText(), /汲水/);
+    assert.equal(await page.locator('[data-action="explore:river"]').count(), 1);
+    assert.equal(await page.locator('[data-action="scavenge:river"]').count(), 0);
     await activate("[data-tab=character]");
     await checkArt(".attribute-portrait img");
     await activate("[data-tab=camp]");

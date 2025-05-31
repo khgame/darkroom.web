@@ -93,6 +93,7 @@ test("scavenging uses timed paid searches, deterministic loot, weight limits and
   s.resources.food = 5;
   same.resources.food = 5;
   for (const state of [s, same]) {
+    state.discoveries.ruins = 1;
     act(state, { type: "scavenge", id: "ruins" });
     assert.equal(state.resources.food, 4);
     tick(state, 22);

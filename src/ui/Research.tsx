@@ -17,6 +17,7 @@ function TechnologyCard({ t, follow }: { t: Technology; follow: Follow }) {
   const prerequisites = useGame((s) => (t.requires || []).filter((id) => !s.technologies.includes(id)).join("|"));
   const tech = useGame((s) => s.technologies);
   const junk = useGame((s) => s.junk);
+  const discoveries = useGame((s) => s.discoveries);
   const missing = JSON.parse(useGame((s) => JSON.stringify(Object.entries(t.cost).filter(([id, n]) => s.resources[id as Resource] < n! - .000001).map(([id, n]) => ({ id, amount: Math.ceil(n! - s.resources[id as Resource]) }))))) as { id: Resource; amount: number }[];
   const options = JSON.parse(useGame((s) => JSON.stringify(known ? possibilities(s)
     .filter((p) => p.unlocked && !p.completed && p.needs.some((n) => n.action === `research:${t.id}`))
@@ -37,7 +38,7 @@ function TechnologyCard({ t, follow }: { t: Technology; follow: Follow }) {
       {!known && <Costs cost={t.cost} paid={committed} />}
       {!known && !committed && <div className="research-route">
         {prerequisites ? prerequisites.split("|").map((id) => <button key={id} onClick={() => follow("research", `research:${id}`)}>先掌握{TECHNOLOGIES.find((x) => x.id === id)!.name}</button>)
-          : missing.length ? missing.map((m) => <button key={m.id} onClick={() => follow(...resourceDestination({ technologies: tech, junk }, m.id))}><InkIcon id={m.id} /><span>准备{RESOURCE_NAMES[m.id]}</span><small>还缺{m.amount}</small></button>) : <span className="research-ready">材料已齐，可以开始研究。</span>}
+          : missing.length ? missing.map((m) => <button key={m.id} onClick={() => follow(...resourceDestination({ technologies: tech, junk, discoveries }, m.id))}><InkIcon id={m.id} /><span>准备{RESOURCE_NAMES[m.id]}</span><small>还缺{m.amount}</small></button>) : <span className="research-ready">材料已齐，可以开始研究。</span>}
       </div>}
       {known && <p className="learned-stamp">✓ 已成为你的手艺</p>}
       {known && options.length > 0 && <div className="research-unlocks" aria-label="这门手艺带来的新行动">

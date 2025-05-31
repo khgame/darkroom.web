@@ -11,6 +11,7 @@ import { SPECIAL } from "../game/rpg-content.ts";
 import { useGame } from "../store/hooks.ts";
 import { ActionButton, Costs } from "./primitives.tsx";
 import { RESOURCE_NAMES, formatCost, GATHER } from "../game/content.ts";
+import { resourceDestination } from "./material-route.ts";
 import { canAfford } from "../game/engine.ts";
 import type { Cost, Resource } from "../game/model.ts";
 
@@ -92,6 +93,8 @@ export function Trail({
   const missing = [
     ...new Set(needed.split(/[|,]/).filter(Boolean)),
   ] as Resource[];
+  const fieldSupply=missing.find(id=>["circuit","scrap","crystal","knowledge"].includes(id));
+  const destination=useGame(s=>fieldSupply ? resourceDestination(s,fieldSupply).join("|") : "");
   const preparation = useGame((s) => {
     const electricity = missing.includes("charge");
     const salvage =
@@ -326,17 +329,16 @@ export function Trail({
                 >
                   回营准备 →
                 </button>
-                {missing.some((id) =>
-                  ["circuit", "scrap", "crystal", "knowledge"].includes(id),
-                ) && (
+                {fieldSupply && (
                   <button
                     className="text-button"
                     onClick={() => {
                       setSupplies(false);
-                      prepare("explore", "explore:ruins");
+                      const [tab, action] = destination.split("|");
+                      prepare(tab,action);
                     }}
                   >
-                    去旧镇寻找材料 →
+                    寻找{RESOURCE_NAMES[fieldSupply]} →
                   </button>
                 )}
               </div>

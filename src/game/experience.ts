@@ -6,6 +6,7 @@ import {
   TECHNOLOGIES,
   ZONES,
 } from "./content.ts";
+import { place } from "./exploration.ts";
 import { population } from "./settlement.ts";
 import { TRAIL } from "./campaign.ts";
 import { RETURN_STORIES } from "./return-stories.ts";
@@ -152,7 +153,7 @@ export function possibilities(s: GameState): Possibility[] {
       "搜索与旧物拆解",
       "生活",
       "scrap",
-      "到已开放的区域搜索旧物，带回工作台拆成零件、纤维与电子元件。",
+      "到已探索的区域搜索旧物，带回工作台拆成零件、纤维与电子元件。",
       "explore",
       "explore:forest",
       [fire, building("workbench"), tech("salvage")],
@@ -240,7 +241,11 @@ export function possibilities(s: GameState): Possibility[] {
         z.description,
         "explore",
         `explore:${z.id}`,
-        [fire, ...(z.requires || []).map(tech)],
+        [fire, ...(z.via ? [{
+          name: `探索${place(z.via).name}，找到路线`,
+          met: !!s.discoveries[z.via] || !!s.discoveries[z.id],
+          tab: "explore", action: `explore:${z.via}`,
+        }] : []), ...(z.requires || []).map(tech)],
         (s.discoveries[z.id] || 0) >= z.stories.length,
       ),
     ),

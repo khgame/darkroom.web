@@ -1,4 +1,5 @@
 import { INTERVAL, JOBS, UPGRADES, available, beds, emptyTown, jobAvailable, population, upgradeReady } from "./settlement.ts";
+import { landmarks } from "./exploration.ts";
 import { createCharacter } from "./character.ts";
 import { TRAIL, createCampaign } from "./campaign.ts";
 import { JUNK, SPECIAL } from "./rpg-content.ts";
@@ -461,6 +462,10 @@ export function parseSave(text: string): Envelope {
   const clean = createGame();
   for (const key of Object.keys(clean) as (keyof GameState)[])
     Object.assign(clean, { [key]: s[key] });
+  // Earlier versions refunded only two of the three unique seals on cancel.
+  if (clean.resources.seal === 2 && !clean.buildings.beacon &&
+      !(clean.task?.kind === "build" && clean.task.id === "beacon") &&
+      landmarks.every(z=>clean.discoveries[z.id])) clean.resources.seal = 3;
   if (hasRoster) {
     for (const entry of clean.logs) entry.text = populationNote(entry.text);
     clean.meta.journal = clean.meta.journal.map(populationNote);

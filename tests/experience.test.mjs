@@ -35,6 +35,8 @@ test("unlock gates expose permanent possibilities, independent of stocks, busy t
   assert.equal(entry(s, "research:tools").unlocked, true);
   assert.equal(entry(s, "queue").unlocked, true);
   s.technologies.push("tools", "masonry", "waterworks");
+  assert.equal(entry(s, "explore:quarry").unlocked, false);
+  s.discoveries.forest = 1;
   for (const id of [
     "gather:fiber",
     "gather:ore",

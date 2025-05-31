@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BUILDINGS, RESOURCE_NAMES } from "../game/content.ts";
+import { BUILDINGS, RESOURCE_NAMES, ZONES } from "../game/content.ts";
 import { CAPS, residentWork } from "../game/engine.ts";
 import type { Building, Job, Resource } from "../game/model.ts";
 import {
@@ -11,6 +11,7 @@ import {
   available,
   beds,
   jobAvailable,
+  jobRate,
   nextHousing,
   population,
   townName,
@@ -120,6 +121,7 @@ export function FacilityUpgrades({
 function JobCount({ job, step }: { job: Job; step: number }) {
   const info = JOBS.find((j) => j.id === job)!;
   const count = useGame((s) => s.town.jobs[job]);
+  const rate = useGame((s) => jobRate(s, info));
   const open = useGame((s) => jobAvailable(s, job));
   const free = useGame(available);
   const stopped = useGame(
@@ -143,7 +145,11 @@ function JobCount({ job, step }: { job: Job; step: number }) {
       </span>
       {open ? (
         <>
-          <small>{stopped ? "设施停产" : `${unit} +${info.rate}/人·分`}</small>
+          <small>
+            {stopped
+              ? "设施停产"
+              : `${unit} +${rate}/人·分${rate > info.rate ? " ↑" : ""}`}
+          </small>
           <div className="job-adjust">
             <button
               aria-label={`减少${info.name}人数`}
@@ -278,6 +284,19 @@ export function Town({ follow }: { follow: Follow }) {
         {JOBS.map(({ id }) => (
           <JobCount key={id} job={id} step={step} />
         ))}
+        <p>首次探明下列地点，对应岗位每人每分钟多产 1 份。</p>
+        <p className="work-routes">
+          {JOBS.filter((j) => j.site).map((j) => (
+            <button
+              key={j.id}
+              className="town-link"
+              onClick={() => follow("explore", "explore:" + j.site)}
+            >
+              {ZONES.find((z) => z.id === j.site)!.name} · {j.name}
+              {s.discoveries[j.site!] ? " +1 ✓" : " +1 ›"}
+            </button>
+          ))}
+        </p>
         <p>
           你计入总人口，不参与分工。自动分工在增员或建成设施时重新分配人手，手动调整后关闭。
         </p>

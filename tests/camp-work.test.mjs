@@ -235,6 +235,7 @@ test("arranged fresh journeys retain the one-hour rules while reducing repeated 
 test("the ferry adds one real search item, honours weight limits and never changes the search duration", () => {
   const base = camp();
   base.technologies = ["salvage"];
+  base.discoveries.river = 1;
   base.resources.food = 10;
   base.resources.water = 10;
   const ferry = structuredClone(base);
@@ -248,6 +249,7 @@ test("the ferry adds one real search item, honours weight limits and never chang
   assert.equal(count(ferry), count(base) + 1);
   const full = camp();
   full.technologies = ["salvage"];
+  full.discoveries.river = 1;
   full.quests["bridge-watch"] = "ferry";
   full.junk = { radio: 7 };
   full.resources.food = 10;
@@ -257,6 +259,7 @@ test("the ferry adds one real search item, honours weight limits and never chang
   assert(packWeight(full) <= packCapacity(full));
   const blocked = camp();
   blocked.technologies = ["salvage"];
+  blocked.discoveries.river = 1;
   blocked.junk = { radio: 8 };
   blocked.quests["bridge-watch"] = "ferry";
   assert.match(

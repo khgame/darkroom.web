@@ -1,3 +1,4 @@
+import { knowledgeSource, routeStart } from "../src/game/exploration.ts";
 import { JUNK } from "../src/game/rpg-content.ts";
 import { ALL_QUESTS as QUESTS } from "../src/game/return-stories.ts";
 import { TRAIL, trailChoice } from "../src/game/campaign.ts";
@@ -111,18 +112,7 @@ export function decide(s, route = ROUTE) {
       return null;
     }
     if (id === "knowledge")
-      return attempt(
-        {
-          type: "explore",
-          id:
-            s.technologies.includes("cartography") &&
-            s.health > 70 &&
-            s.sanity > 70
-              ? "ruins"
-              : "forest",
-        },
-        depth + 1,
-      );
+      return attempt({ type: "explore", id: knowledgeSource(s).id }, depth + 1);
     if (id === "gear") return attempt({ type: "craft", id: "gear" }, depth + 1);
     if (id === "crystal")
       return attempt(
@@ -152,6 +142,12 @@ export function decide(s, route = ROUTE) {
     if (!actionReason(s, action)) return action;
     if (action.type === "ritual")
       return !actionReason(s, { type: "rest" }) ? { type: "rest" } : null;
+    if (action.type === "explore" || action.type === "scavenge") {
+      const zone = ZONES.find((z) => z.id === action.id);
+      const start = routeStart(s, zone);
+      if (start !== zone || (action.type === "scavenge" && !s.discoveries[zone.id]))
+        return attempt({type:"explore",id:start.id},depth+1);
+    }
     if (action.type === "scavenge") {
       const item = JUNK.find(
         (j) =>

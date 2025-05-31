@@ -9,6 +9,9 @@ import {
   JOBS, advanceTown, available, balanceJobs, beds, emptyTown, jobAvailable,
   population, shifts, townName, upgradeReady,
 } from "./settlement.ts";
+import {
+  expeditionRewards, knowledgeSource, place, routeHint, routeStart, siteJob, surveyed,
+} from "./exploration.ts";
 import { JUNK, LOOT, SPECIAL } from "./rpg-content.ts";
 import {
   INITIAL_POLICY,
@@ -230,23 +233,28 @@ export function gatherBatchTarget(s: GameState, id: Resource): number {
     Math.floor(s.resources[id]) + gatherYield(s, id) * 3,
   );
 }
+export function searchDamage(s: GameState, zone: (typeof ZONES)[number]) {
+  return zone.danger * 0.3 * (1 - rank(s, "endurance") * 0.03) * returnEffects(s, zone.id).damage;
+}
+export const searchSeconds = (s: GameState) => Math.ceil(22 * (1 - rank(s, "agility") * 0.03));
 export function exploreSeconds(s: GameState, id: string): number {
   const z = ZONES.find((z) => z.id === id)!;
   return Math.ceil(
-    z.seconds * (1 - rank(s, "agility") * 0.03) * returnEffects(s).travel,
+    z.seconds * (surveyed(s,z) ? 0.8 : 1) * (1 - rank(s, "agility") * 0.03) * returnEffects(s).travel,
   );
 }
 export function exploreRisk(s: GameState, id: string) {
   const z = ZONES.find((z) => z.id === id)!;
   const effects = returnEffects(s, id);
+  const exposure = surveyed(s,z) ? 0.75 : 1;
   return {
     damage:
-      z.danger *
+      z.danger * exposure *
       (s.buildings.ward ? 0.6 : 1) *
       (1 - rank(s, "endurance") * 0.03) *
       effects.damage,
     sanity:
-      z.sanity *
+      z.sanity * exposure *
       (s.technologies.includes("wards") ? 0.65 : 1) *
       (s.meta.perks.includes("steady") ? 0.75 : 1) *
       effects.sanity,
@@ -565,12 +573,20 @@ export function actionReason(s: GameState, action: Action): string | null {
       ? null
       : `准备不足：${formatCost(choice.cost)}`;
   }
+  if (action.type === "explore" || action.type === "scavenge") {
+    const zone = place(action.id);
+    if (!zone) return "未知地点";
+    if (!s.lit) return "先点燃篝火";
+    const start = routeStart(s,zone);
+    if (start !== zone) return `先探索${start.name}，找到路线`;
+  }
   if (action.type === "scavenge") {
-    const zone = ZONES.find((z) => z.id === action.id);
-    if (!s.lit || !s.technologies.includes("salvage"))
+    const zone = place(action.id);
+    if (!s.technologies.includes("salvage"))
       return "需要点火并研究旧物拆解";
-    if (!zone || !requirementsMet(s.technologies, zone.requires))
+    if (!requirementsMet(s.technologies, zone.requires))
       return "这片区域尚未开放";
+    if (!s.discoveries[zone.id]) return `先探索${zone.name}，再搜索旧物`;
     if (s.health < 25) return "生命低于25，先恢复再搜索";
     if (packCapacity(s) - packWeight(s) < 3) return "背包余量不足3，先拆解旧物";
     return canAfford(s, { food: 1, water: 1 }) ? null : "搜索需要1食物、1清水";
@@ -952,7 +968,7 @@ export function act(s: GameState, action: Action): void {
     }
     case "scavenge": {
       pay(s, { food: 1, water: 1 });
-      const seconds = Math.ceil(22 * (1 - rank(s, "agility") * 0.03));
+      const seconds = searchSeconds(s);
       s.task = {
         kind: "scavenge",
         id: action.id,
@@ -1050,13 +1066,13 @@ export function act(s: GameState, action: Action): void {
           Object.fromEntries(
             Object.entries(cost).map(([id, amount]) => [
               id,
-              Math.floor(amount! * 0.75),
+              id === "seal" ? amount! : Math.floor(amount! * 0.75),
             ]),
           ),
         );
       log(
         s,
-        `你停止了${taskLabel(task)}。${cost ? "回收了75%的材料（向下取整）。" : task.kind === "experiment" ? "已消耗的电力与知识无法回收，候选策略已丢弃。" : "远征补给或仪式准备无法回收。"}`,
+        `你停止了${taskLabel(task)}。${cost?.seal ? "印记全部取回，其余材料回收75%（向下取整）。" : cost ? "回收了75%的材料（向下取整）。" : task.kind === "experiment" ? "已消耗的电力与知识无法回收，候选策略已丢弃。" : "远征补给或仪式准备无法回收。"}`,
         "warning",
       );
       s.task = null;
@@ -1208,24 +1224,24 @@ function finishTask(s: GameState, task: Task): void {
     case "explore": {
       const zone = ZONES.find((z) => z.id === task.id)!;
       const visits = s.discoveries[zone.id] || 0;
-      s.discoveries[zone.id] = visits + 1;
-      changeResources(s, zone.rewards);
-      experience(s, visits < 3 ? 12 : 3);
+      // Settle against the same visit count used for the departure preview.
+      const rewards = expeditionRewards(s,zone);
       const risk = exploreRisk(s, zone.id);
+      const before = { ...s.resources };
+      changeResources(s, rewards);
+      const gained: Cost = {};
+      for (const id of Object.keys(rewards) as Resource[]) {
+        const amount = Number((s.resources[id] - before[id]).toFixed(2));
+        if (amount > 0) gained[id] = amount;
+      }
+      s.discoveries[zone.id] = visits + 1;
+      experience(s, visits < zone.stories.length ? 12 : 3);
       const damage = risk.damage * (0.6 + random(s) * 0.4);
       s.health = clamp(s.health - damage);
       s.sanity = clamp(s.sanity - risk.sanity);
-      if (visits === 0 && ["ruins", "observatory", "rift"].includes(zone.id)) {
-        changeResources(s, { seal: 1 });
-        log(
-          s,
-          "你带回了一枚古老印记。信标需要三枚来自不同遗迹的印记。",
-          "good",
-        );
-      }
       const familiar = [
         "你循着自己留下的标记完成了补给，平安返回。",
-        "这一回没有新的发现，但带回的材料足够营地继续运转。",
+        "你沿着熟悉的小路走了一圈，没发现新的岔路。",
         "你避开了已经辨认出的危险，记下沿途的变化，然后回到火边。",
       ];
       const story =
@@ -1233,9 +1249,13 @@ function finishTask(s: GameState, task: Task): void {
           ? zone.stories[visits]
           : familiar[visits % familiar.length];
       if (visits < zone.stories.length) journal(s, `${zone.name}：${story}`);
+      const job = siteJob(zone);
+      const benefit = !visits && job ? `${job.name}每人每分钟 +1。` : "";
+      const clue = visits+1 === zone.stories.length ? routeHint(s,zone)+"。" : "";
+      const carried = formatCost(gained) || "仓库已满";
       log(
         s,
-        `${story} 收获 ${formatCost(zone.rewards)}；生命 −${Math.round(damage)}，理智 −${Math.round(risk.sanity)}。`,
+        `${zone.name} · ${story} ${benefit}${clue}入库 ${carried}。生命 −${Math.round(damage)}，理智 −${Math.round(risk.sanity)}。`,
         "story",
         "discovery",
       );
@@ -1276,13 +1296,7 @@ function finishTask(s: GameState, task: Task): void {
           found.push(item.name);
         }
       }
-      s.health = clamp(
-        s.health -
-          zone.danger *
-            0.3 *
-            (1 - rank(s, "endurance") * 0.03) *
-            returnEffects(s, zone.id).damage,
-      );
+      s.health = clamp(s.health - searchDamage(s,zone));
       experience(s, 6);
       log(
         s,
@@ -1741,12 +1755,22 @@ export function nextGoal(s: GameState): {
             ? !s.discoveries[step.id]
             : !s.ending,
   );
-  if (step?.type === "research" && !s.discoveries.forest &&
-      s.resources.knowledge < (TECHNOLOGIES.find((t) => t.id === step.id)?.cost.knowledge || 0))
-    return {
-      title: "去林缘寻找知识", text: "带上1食物和1清水。沿着树上的刻痕，找找谁曾走过这里。",
-      tab: "explore", action: "explore:forest",
+  if (step?.type === "explore") {
+    const target=place(step.id);
+    const start=routeStart(s,target);
+    if(start!==target) return {
+      title: `先去${start.name}探路`, text:`顺着沿途线索找到${target.name}。`,
+      tab:"explore", action:`explore:${start.id}`,
     };
+  }
+  const research = step?.type === "research" && TECHNOLOGIES.find(t => t.id === step.id);
+  if (research && s.resources.knowledge < (research.cost.knowledge || 0)) {
+    const zone=knowledgeSource(s);
+    return {
+      title: `去${zone.name}寻找知识`, text: `为${research.name}准备知识。这一趟可带回 ${expeditionRewards(s,zone).knowledge} 知识。`,
+      tab: "explore", action: `explore:${zone.id}`,
+    };
+  }
   return step
     ? {
         title: step.title,

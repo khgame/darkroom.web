@@ -43,6 +43,7 @@ export function BlueprintMaterials({
   const needs: ReturnType<typeof materialNeeds> = JSON.parse(encoded);
   const tech = useGame((s) => s.technologies);
   const junk = useGame((s) => s.junk);
+  const discoveries = useGame((s) => s.discoveries);
   const remaining = useGame((s) => s.task?.kind === "build" && s.task.id === building.id ? s.task.remaining : 0);
   if (remaining) return <div className="blueprint-paid"><InkIcon id={building.id} /><div><strong>正在把蓝图变成家</strong><p>材料已投入 · 剩余{remaining}秒</p></div></div>;
   return (
@@ -61,7 +62,7 @@ export function BlueprintMaterials({
             className={`blueprint-material ${m.missing ? "short" : "enough"}`}
             data-material={m.resource}
             onClick={() =>
-              follow(...resourceDestination({ technologies: tech, junk }, m.resource))
+              follow(...resourceDestination({ technologies: tech, junk, discoveries }, m.resource))
             }
             title={RESOURCE_SOURCES[m.resource] || "在营地采集"}
           >

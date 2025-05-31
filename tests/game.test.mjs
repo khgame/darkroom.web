@@ -188,6 +188,7 @@ test("fractional inputs conserve the smelting recipe, including multiple upgrade
 test("repeated expeditions never duplicate a unique landmark seal", () => {
   const s = started();
   s.technologies.push("cartography");
+  s.discoveries.river = 1;
   s.resources.food = 20;
   s.resources.water = 20;
   s.nextEvent = 1e6;
