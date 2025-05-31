@@ -1,0 +1,9 @@
+id,name,description,baseValue,minValue,maxValue,decayRate,criticalThreshold,effects,category
+health,生命值,玩家的健康状态,100,0,100,0.1,20,低于临界值会导致持续伤害并可能死亡,vital
+hunger,饥饿值,玩家的饱食程度,100,0,100,0.5,15,低于临界值会影响健康值和行动效率,vital
+sanity,理智值,玩家的精神状态,100,0,100,0.3,30,低于临界值将出现幻觉和异常事件,vital
+stamina,体力值,玩家的体力状态,100,0,100,1.0,10,低于临界值将减缓行动速度,vital
+temperature,体温,玩家的体温状态,37,30,42,0.1,35,过低或过高都会导致健康损失,environment
+wetness,湿度,玩家的干燥程度,0,0,100,0.5,80,过高会降低体温和理智,environment
+luck,幸运值,影响随机事件和资源获取,50,0,100,0,10,影响稀有资源发现和事件结果,skill
+experience,经验值,累积的经验,0,0,10000,0,0,达到特定值时可提升等级,progression

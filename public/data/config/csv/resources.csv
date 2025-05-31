@@ -1,0 +1,12 @@
+id,name,description,baseAmount,maxAmount,cooldown,energyCost,skillRequired,chanceModifier,value
+wood,木材,基础建造材料和燃料,3,200,60,5,,1.0,1
+stone,石头,坚固的建筑材料,2,150,75,8,,0.9,2
+food,食物,恢复饥饿度的食物,1,50,90,10,,0.8,3
+water,水,基础生存需求,2,100,45,3,,1.0,2
+fiber,纤维,制作绳索和布料的原料,2,100,60,5,基础采集,0.8,2
+herb,草药,具有医疗和特殊效果的植物,1,30,120,8,草药学,0.7,4
+metal,金属,高级建造材料,1,50,180,15,采矿,0.6,5
+crystal,水晶,具有奇特能力的矿物,1,20,240,20,水晶学,0.5,8
+berry,浆果,可直接食用的小型食物,3,90,foraging,0.8,1
+mushroom,蘑菇,可能有毒也可能是食物,2,100,herbalism,0.6,2
+coal,煤炭,燃烧时间更长的燃料,3,120,,0.7,3

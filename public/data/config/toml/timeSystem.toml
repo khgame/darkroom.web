@@ -1,0 +1,38 @@
+# 时间系统配置
+
+# 一天的总长度(分钟)
+dayLength = 60
+
+# 天起始偏移(分钟)
+dayStartOffset = 0
+
+# 时间段配置
+[timeOfDay.duration]
+dawn = 10   # 黎明持续10分钟
+day = 25    # 白天持续25分钟
+dusk = 10   # 黄昏持续10分钟
+night = 15  # 夜晚持续15分钟
+
+# 黎明效果
+[timeOfDay.effects.dawn]
+description = "黎明时分，世界逐渐苏醒"
+resourceModifiers = { wood = 0.9, stone = 0.9, food = 1.2, water = 1.1, fiber = 1.0, herb = 1.2 }
+playerStatusModifiers = { hunger = 1.0, health = 1.0, sanity = 1.1 }
+
+# 白天效果
+[timeOfDay.effects.day]
+description = "白天，活动的最佳时间"
+resourceModifiers = { wood = 1.0, stone = 1.0, food = 1.0, water = 1.0, fiber = 1.0, herb = 1.0 }
+playerStatusModifiers = { hunger = 1.0, health = 1.0, sanity = 1.0 }
+
+# 黄昏效果
+[timeOfDay.effects.dusk]
+description = "黄昏时分，光线逐渐变暗"
+resourceModifiers = { wood = 0.9, stone = 0.9, food = 0.8, water = 1.0, fiber = 0.9, herb = 1.1 }
+playerStatusModifiers = { hunger = 1.0, health = 1.0, sanity = 0.9 }
+
+# 夜晚效果
+[timeOfDay.effects.night]
+description = "夜晚，危险潜伏的时刻"
+resourceModifiers = { wood = 0.6, stone = 0.5, food = 0.5, water = 0.7, fiber = 0.6, herb = 0.5 }
+playerStatusModifiers = { hunger = 0.9, health = 0.9, sanity = 0.7 }
