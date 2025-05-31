@@ -2163,7 +2163,7 @@ body::before {
   .atlas-stage {
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) 204px;
+    grid-template-rows: minmax(0, 1fr) minmax(204px, max-content);
     gap: 8px;
   }
   .atlas-canvas {

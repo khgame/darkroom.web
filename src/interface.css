@@ -464,6 +464,7 @@ body::before { display: none; }
 .stage-shell .atlas-detail .region-facts .risk { color: #a46b54; }
 .stage-shell .atlas-detail .region-facts small { color: var(--ui-muted); }
 .stage-shell .atlas-detail .action-button small { color: #bac4d0; }
+.stage-shell .atlas-detail .action-button:disabled small { color: #656970; }
 .stage-shell .map-key { color: var(--ui-muted); }
 .stage-shell .map-node-label { border: 0; border-radius: 6px; background: #f3f2eefa; color: #687281; }
 .stage-shell .map-node.selected .map-node-label { color: var(--ui-white); background: var(--ui-ink); font-weight: 600; }
