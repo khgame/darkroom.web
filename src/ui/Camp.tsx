@@ -1,4 +1,7 @@
+import { shallowEqual } from "react-redux";
 import { useEffect, useRef, useState } from "react";
+import { population, townName, upgradeReady } from "../game/settlement.ts";
+import { FacilityUpgrades, Town, TownButton } from "./Settlement.tsx";
 import { Dialog } from "./primitives.tsx";
 import { Folio, PageTurn, type FocusRequest } from "./Folio.tsx";
 import { InkIcon } from "./InkIcon.tsx";
@@ -236,15 +239,16 @@ function Facility({
       <div className="definition-heading">
         <h3>
           {b.name}
-          {count > 0 && <span>已建 {count}/{b.max}</span>}
+          {count > 0 && <span>{b.upgrade ? "已升级" : `已建 ${count}/${b.max}`}</span>}
         </h3>
         <span>{b.seconds}秒</span>
       </div>
       {mode !== "strategy" && (
         <>
-          <div className="blueprint-sketch" aria-hidden="true"><FieldSketch id={b.id} /></div>
+          <div className="blueprint-sketch" aria-hidden="true"><FieldSketch id={b.upgrade?.base || b.id} /></div>
           <p>{b.description}</p>
           <p className="effect">基础：{b.effect}</p>
+          {count > 0 && <FacilityUpgrades id={b.id} follow={follow} />}
           {improvement && <p className="world-consequence">{improvement}</p>}
         </>
       )}
@@ -315,7 +319,7 @@ function FacilityActions({
       {count < b.max && (
         <>
           <ActionButton action={{ type: "build", id: b.id }} after={finish}>
-            {count > 0 ? "增建" : "建造"}{b.name}
+            {b.upgrade ? "升级" : count > 0 ? "增建" : "建造"}{b.name}
           </ActionButton>
           <ConstructionActions building={b} after={finish} />
         </>
@@ -423,6 +427,8 @@ export function Camp({
   );
   const construction = useGame((s) => s.construction);
   const task = useGame((s) => s.task);
+  const town = useGame(townName);
+  const size = useGame(population);
   const goalAction = useGame((s) => nextGoal(s).action || "");
   const disabled = useGame((s) => s.disabled);
   const [book, setBook] = useState("");
@@ -436,7 +442,7 @@ export function Camp({
       setSelected(id);
       setBlueprintMode("materials");
     }
-    if (kind === "fire" || kind === "care" || kind === "salvage") setBook(kind);
+    if (kind === "town" || kind === "fire" || kind === "care" || kind === "salvage") setBook(kind);
     if (kind === "gather") {
       setGatherPage(
         ["wood", "stone", "food", "water"].includes(id) ? "0" : "1",
@@ -444,9 +450,11 @@ export function Camp({
       setBook("");
     }
   }, [focusRequest]);
-  const facilities = BUILDINGS.filter((b) =>
-    requirementsMet(technologies, b.requires),
+  const facilities = useGame(
+    (s) => BUILDINGS.filter((b) => requirementsMet(s.technologies, b.requires) && upgradeReady(s, b)),
+    shallowEqual,
   );
+  const sites = facilities.filter((b) => !b.upgrade && buildings[b.id]);
   const recipes = RECIPES.filter((r) =>
     requirementsMet(technologies, r.requires),
   );
@@ -461,7 +469,7 @@ export function Camp({
     facilities.find((b) => goalAction === `build:${b.id}` && b.id !== "workbench") ||
     facilities.find((b) => b.id === "shelter" && !buildings.shelter) ||
     facilities.find(
-      (b) => b.id !== "workbench" && (buildings[b.id] || 0) < b.max,
+      (b) => !b.upgrade && b.id !== "workbench" && (buildings[b.id] || 0) < b.max,
     );
   const recipe = recipes.find((r) => r.id === selected) || recipes[0];
   const item = found.find((j) => j.id === selected) || found[0];
@@ -497,8 +505,8 @@ export function Camp({
       aria-label="营地场景"
     >
       <div className="camp-world">
-        <div className="camp-picture" aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}art/camp-woodcut-v3.webp`} alt="" fetchPriority="high" />
+        <div className="camp-picture" data-village={size >= 3 || undefined} aria-hidden="true">
+          <img src={`${import.meta.env.BASE_URL}art/${size >= 3 ? "camp-v2" : "camp-woodcut-v3"}.webp`} alt="" fetchPriority="high" />
           <div className="camp-vignette" />
           <div className="camp-firelight" />
           <svg className="camp-flame" viewBox="0 0 50 60">
@@ -508,24 +516,24 @@ export function Camp({
           </svg>
         </div>
         <div className="scene-caption">
-          <span className="eyebrow">荒野 · 你的落脚处</span>
+          <span className="eyebrow">{buildings.shelter ? town : "荒野 · 你的落脚处"}</span>
           <h1>
             {!lit
               ? "先让这里亮起来。"
               : fire > 0
-                ? "有火的地方，就有归途。"
+                ? size >= 5 ? "长街亮起了灯。" : size >= 3 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
                 : "火熄了，人还在。"}
           </h1>
-          <span>{buildings.shelter ? "屋檐下开始有了生活的声音" : "木屋、旧物与一束仍在等人的光"}</span>
+          <span>{size > 1 ? `火边有了${size}个人。打开人口册，看看大家在忙什么。` : buildings.shelter ? "门外有人敲门。打开人口册，给来客留张床。" : "木屋、旧物与一束仍在等人的光"}</span>
         </div>
-        {facilities.some((b) => buildings[b.id]) && <div className="camp-footprint" aria-label="已建营地设施">
-          {facilities.filter((b) => buildings[b.id]).slice(0, 4).map((b) => <button key={b.id}
+        {sites.length > 0 && <div className="camp-footprint" aria-label="已建营地设施">
+          {sites.slice(0, 4).map((b) => <button key={b.id}
             title={`${b.name} ×${buildings[b.id]}${disabled.includes(b.id) ? " · 生产暂停" : ""}`}
             data-fixture={b.id} data-off={disabled.includes(b.id) || undefined}
             onClick={() => { selectBlueprint(b.id); setBook("build"); }}>
             <InkIcon id={b.id} /><span>{b.name}</span>{buildings[b.id] > 1 && <small>×{buildings[b.id]}</small>}
           </button>)}
-          {facilities.filter((b) => buildings[b.id]).length > 4 && <button onClick={() => open("build")} aria-label="查看全部营地设施">+{facilities.filter((b) => buildings[b.id]).length - 4}</button>}
+          {sites.length > 4 && <button onClick={() => open("build")} aria-label="查看全部营地设施">+{sites.length - 4}</button>}
         </div>}
         <button
           className="scene-hotspot hotspot-home"
@@ -535,15 +543,15 @@ export function Camp({
           }}
           data-camp-view="build"
         >
-          <InkIcon id={mapBlueprint?.id || "shelter"} />
+          <InkIcon id={mapBlueprint?.upgrade?.base || mapBlueprint?.id || "shelter"} />
           <span>
             {mapBlueprint ? mapBlueprint.name : "营地建设"}
-            {task?.kind === "build" && task.id === mapBlueprint?.id && <small className="scene-working">正在建造 · {task.remaining}秒</small>}
+            {task?.kind === "build" && task.id === mapBlueprint?.id && <small className="scene-working">{mapBlueprint?.upgrade ? "正在升级" : "正在建造"} · {task.remaining}秒</small>}
             {mapBlueprint ? (
               <MapMaterials building={mapBlueprint} />
             ) : (
               <small>
-                {Object.values(buildings).reduce((n, x) => n + x, 0)}处设施 ·
+                {sites.reduce((n, b) => n + buildings[b.id], 0)}处设施 ·
                 打开建设册
               </small>
             )}
@@ -598,11 +606,11 @@ export function Camp({
       </div>
       <aside className="gather-dock" aria-label="采集与营地安排">
         <div className="dock-heading">
-          <div>
+          {buildings.shelter ? <TownButton open={() => open("town")} /> : <div>
             <span className="eyebrow">手边的事</span>
             <h2>{lit ? "带回一点明天" : "在黑暗里醒来"}</h2>
             {paused && lit && <p className="dock-time">时间暂停 · 采集时继续</p>}
-          </div>
+          </div>}
           {lit && groups.length > 1 && (
             <span>
               <PageTurn
@@ -655,7 +663,7 @@ export function Camp({
         <Dialog
           pauseTime
           title={
-            book === "build"
+            book === "town" ? "人口册" : book === "build"
               ? "营地建设册"
               : book === "craft"
                 ? "工作台"
@@ -666,8 +674,9 @@ export function Camp({
                     : "守住这束火"
           }
           close={() => setBook("")}
-          className={`camp-book ${book === "build" && blueprintMode === "strategy" ? "strategy-book" : ""}`}
+          className={`camp-book ${book === "town" ? "town-book" : ""} ${book === "build" && blueprintMode === "strategy" ? "strategy-book" : ""}`}
         >
+          {book === "town" && <Town follow={follow} />}
           {book === "fire" && <Fire />}
           {book === "care" &&
             (buildings.shelter || buildings.workbench || plan || construction?.active ? (

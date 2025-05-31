@@ -1,0 +1,81 @@
+.camp-picture[data-village] > :is(.camp-firelight, .camp-flame) { left: 55%; }
+.camp-picture[data-village] > img { object-position: 55% 67%; }
+.stage-shell .town-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #42372d;
+  color: #ffe0ac;
+  border: 1px solid #755e43;
+  border-radius: 7px;
+  min-height: 34px;
+  padding: 6px 10px;
+  font: 600 14px/1.25 var(--sans);
+  white-space: nowrap;
+  box-shadow: none;
+}
+.stage-shell .town-trigger:hover { background: #554535; }
+.stage-shell .town-trigger small { font-size: 12px; color: #f0ce9f; }
+.stage-shell .town-book { height: auto; max-height: calc(100dvh - 32px); width: min(94vw, 660px); }
+.town {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 5px 10px 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.town-book .reading-status { flex-shrink: 0; }
+.town .town-hero {
+  position: relative;
+  background: linear-gradient(90deg, #17191cec 15%, #17191c38), url("/art/woodland.webp") center 68% / cover;
+  padding: 20px;
+  border-radius: 9px;
+  color: #fff5e4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.town .town-hero h3 { margin: 3px 0 0; font: 600 21px/1.4 var(--serif); color: inherit; }
+.town .town-hero small { color: #efe0c6; }
+.town-beds { display: flex; gap: 5px; align-items: center; }
+.town-beds i { width: 12px; height: 19px; display: block; background: #15181980; border: 1px solid #ebd5b5; border-radius: 8px 8px 2px 2px; }
+.town-beds i[data-filled="true"] { background: #ffca80; box-shadow: 0 0 10px #ffb95a55; }
+.town section { margin: 16px 0 8px; }
+.town h3 { margin: 0 0 8px; color: var(--ui-ink); font-size: 16px; font-weight: 650; }
+.town p { margin: 5px 0; font-size: 14px; line-height: 1.55; color: #565951; }
+.town small, .town-upgrade small { font-size: 12px; font-weight: 400; color: #63665f; }
+.town p.town-warning { color: #934927; margin-top: 10px; font-weight: 600; }
+.town-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 0; border-block: 1px solid #31342c19; }
+.town-row + .town-row { border-top: 0; }
+.town-row > div { flex: 1 1 172px; }
+.town-row select { border: 1px solid #ccc9be; border-radius: 6px; padding: 8px; color: #36372f; background: #fffdf9; min-height: 38px; max-width: 100%; font-size: 14px; }
+.town-row .action-button { min-width: 136px; min-height: 46px; padding: 7px 14px; }
+.stage-shell .town-row .action-button:not(:disabled) { background: #383b35; color: #fff1d6; }
+.town-row .action-button:not(:disabled) small { color: #f4dfbd; display: block; }
+.town-stocks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #dedbd344; padding: 10px 0; border-radius: 8px; }
+.town-stocks > div { display: grid; justify-items: center; border-left: 1px solid #c8c2b980; }
+.town-stocks > div:first-child { border-left: 0; }
+.town-stocks small { font: 13px var(--mono); color: #30604d; }
+.town-stocks small[data-loss="true"] { color: #a3492d; }
+.town-facility { width: 100%; margin-block: 10px; }
+.stage-shell .town-upgrade { display: flex; width: 100%; text-align: left; border: 1px solid #d3cabe; background: #ede8df; color: #44392a; border-radius: 8px; padding: 12px; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; box-shadow: none; white-space: normal; }
+.stage-shell .town-upgrade:hover { background: #e7e0d1; }
+.town-upgrade > span { flex: 1; }
+.town-upgrade .ink-icon { width: 27px; height: 27px; }
+.town-upgrade small { margin-top: 2px; display: block; line-height: 1.5; }
+.town-upgrade b { max-width: 33%; color: #764e28; font-size: 13px; }
+.stage-shell :is(.town-links button, .town-link) { margin: 4px 12px 0 0; background: none; border: 0; min-height: 38px; padding: 4px 0; border-radius: 0; box-shadow: none; color: #425e71; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 700px), (max-height: 550px) {
+  .stage-shell .town-trigger { font-size: 12px; padding: 4px 6px; gap: 4px; min-height: 30px; }
+  .stage-shell .town-trigger small { font-size: 11px; }
+  .town .town-hero { padding: 12px; }
+  .town .town-hero h3 { font-size: 18px; }
+  .town-upgrade .ink-icon { display: none; }
+}
+@media (max-width: 460px) {
+  .town-row > :is(select,button) { width: 100%; }
+}

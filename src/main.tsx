@@ -6,6 +6,7 @@ import "./stage.css";
 import "./experience.css";
 import "./construction.css";
 import "./interface.css";
+import "./settlement.css";
 import App from "./App";
 
 createRoot(document.getElementById("root")!).render(
