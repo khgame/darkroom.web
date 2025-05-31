@@ -1694,7 +1694,7 @@ body::before {
     padding: 5px;
     font-size: 11px;
   }
-  .hud-command {
+  .stage-shell .hud-supplies .hud-command {
     display: none;
   }
   .stage-shell .save-label {
@@ -1746,8 +1746,11 @@ body::before {
   .stage-shell .wordmark {
     font-size: 19px;
   }
-  .stage-shell .wordmark small,
   .stage-shell .command-trigger {
+    display: inline-flex;
+  }
+  .stage-shell .wordmark small,
+  .stage-shell .command-trigger kbd {
     display: none;
   }
   .stage-shell .wordmark .mark {
@@ -1762,6 +1765,7 @@ body::before {
   }
   .stage-status {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 34px 44px;
     gap: 2px;
     align-content: center;
@@ -1794,7 +1798,7 @@ body::before {
   .hud-vitals {
     flex: 1;
     justify-content: space-between;
-    gap: 5px;
+    gap: 3px;
   }
   .hud-vital {
     grid-template-columns: 18px 31px;
@@ -1828,8 +1832,7 @@ body::before {
     padding: 4px;
     font-size: 10px;
   }
-  .hud-supplies .hud-pack,
-  .hud-supplies .hud-command {
+  .stage-shell .hud-supplies .hud-pack {
     display: none;
   }
   .stage-shell .goal-panel {
