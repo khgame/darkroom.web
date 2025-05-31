@@ -1,29 +1,27 @@
-import {
-  BUILDINGS,
-  RESOURCE_NAMES,
-  ZONES,
-  TECHNOLOGIES,
-} from "../game/content.ts";
-import { CAPS, production, residentWork } from "../game/engine.ts";
+import { useState } from "react";
+import { BUILDINGS, RESOURCE_NAMES } from "../game/content.ts";
+import { CAPS, residentWork } from "../game/engine.ts";
 import type { Building, Job, Resource } from "../game/model.ts";
 import {
   JOBS,
-  PEOPLE,
+  INTERVAL,
   RATION,
   RESERVE,
   UPGRADES,
-  WELCOME,
+  available,
   beds,
   jobAvailable,
   nextHousing,
   population,
   townName,
-  waiting,
 } from "../game/settlement.ts";
 import { useDispatchGame, useGame } from "../store/hooks.ts";
 import { perform } from "../store/slices/gameSlice.ts";
 import { InkIcon } from "./InkIcon.tsx";
-import { ActionButton } from "./primitives.tsx";
+const numbers = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
+const fmt = (n: number) => numbers.format(n);
+const compact = (n: number) =>
+  n < 10000 ? String(n) : n < 1e8 ? fmt(n / 10000) + "万" : fmt(n / 1e8) + "亿";
 
 type Follow = (tab: string, action: string) => void;
 const facilityName = (id: string) => BUILDINGS.find((b) => b.id === id)!.name;
@@ -31,18 +29,27 @@ const facilityName = (id: string) => BUILDINGS.find((b) => b.id === id)!.name;
 export function TownButton({ open }: { open: () => void }) {
   const count = useGame(population);
   const capacity = useGame(beds);
-  const guest = useGame((s) => waiting(s)[0]?.name);
-  const hungry = useGame((s) => residentWork(s).short.length > 0);
-  const notice = hungry
-    ? "缺饭水"
-    : guest
-      ? count === capacity
-        ? "待扩建"
-        : "有来客"
-      : "分工";
+  const free = useGame(available);
+  const blocked = useGame((s) => residentWork(s).blocked);
+  const notice =
+    blocked === "篝火熄灭"
+      ? "缺火"
+      : blocked === "补给不足"
+        ? "缺饭水"
+        : free
+          ? "待分工"
+          : count === capacity
+            ? "满员"
+            : "分工";
   return (
-    <button className="town-trigger" data-camp-view="town" onClick={open}>
-      人口 {count}/{capacity} <small>{notice} ›</small>
+    <button
+      className="town-trigger"
+      data-camp-view="town"
+      onClick={open}
+      title={`人口 ${fmt(count)} / ${fmt(capacity)}，待分配 ${fmt(free)}`}
+    >
+      人口 {compact(count)}
+      {capacity < 1000 ? "/" + capacity : ""} <small>{notice} ›</small>
     </button>
   );
 }
@@ -102,10 +109,81 @@ export function FacilityUpgrades({
       {done.length > 0 && <p>已升级 · {done[done.length - 1].effect}</p>}
       {id === "shelter" && (
         <button className="town-link" onClick={() => follow("camp", "town")}>
-          打开人口册 · 接待与分工 ›
+          打开人口册 · 住房与分工 ›
         </button>
       )}
       {next && <UpgradeLink plan={next} follow={follow} />}
+    </div>
+  );
+}
+
+function JobCount({ job, step }: { job: Job; step: number }) {
+  const info = JOBS.find((j) => j.id === job)!;
+  const count = useGame((s) => s.town.jobs[job]);
+  const open = useGame((s) => jobAvailable(s, job));
+  const free = useGame(available);
+  const stopped = useGame(
+    (s) => !!info.facility && s.disabled.includes(info.facility),
+  );
+  const dispatch = useDispatchGame();
+  const [draft, setDraft] = useState<string | null>(null);
+  const limit = free + count;
+  function set(value: number) {
+    const next = Math.min(limit, Math.max(0, value));
+    if (Number.isSafeInteger(value) && next !== count)
+      dispatch(perform({ type: "assign", job, count: next }));
+    setDraft(null);
+  }
+  const unit = job === "housing" ? "住房" : RESOURCE_NAMES[job];
+  return (
+    <div className="job-row" data-job={job}>
+      <span>
+        <InkIcon id={job === "housing" ? "shelter" : job} />
+        {info.name}
+      </span>
+      {open ? (
+        <>
+          <small>{stopped ? "设施停产" : `${unit} +${info.rate}/人·分`}</small>
+          <div className="job-adjust">
+            <button
+              aria-label={`减少${info.name}人数`}
+              disabled={!count}
+              onClick={() => set(count - step)}
+            >
+              −
+            </button>
+            <input
+              aria-label={`${info.name}人数`}
+              type="text"
+              inputMode="numeric"
+              value={draft ?? String(count)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                if (/^\d{0,16}$/.test(e.target.value)) setDraft(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setDraft(null);
+                }
+              }}
+              onBlur={() => (draft ? set(Number(draft)) : setDraft(null))}
+            />
+            <button
+              aria-label={`增加${info.name}人数`}
+              disabled={!free}
+              onClick={() => set(count + step)}
+            >
+              +
+            </button>
+          </div>
+        </>
+      ) : (
+        <small className="job-locked">
+          建成{facilityName(info.facility!)}后开放
+        </small>
+      )}
     </div>
   );
 }
@@ -114,135 +192,102 @@ export function Town({ follow }: { follow: Follow }) {
   const dispatch = useDispatchGame();
   const s = useGame((state) => state);
   const count = population(s),
-    capacity = beds(s);
-  const guests = waiting(s);
-  const work = residentWork(s);
-  const rates = production(s);
+    capacity = beds(s),
+    free = available(s);
   const housing = nextHousing(s);
-  const routes = [
-    ["forest", "林缘", "小桐"],
-    ["river", "河岸", "安婆婆"],
-    ["ruins", "失落旧镇", "老徐"],
-    ["observatory", "荒废观星台", "星野"],
-  ];
-  const route = routes.find(
-    ([id]) =>
-      !s.discoveries[id] &&
-      !(id === "observatory" && s.quests.settlement === "shelter"),
-  );
-  const need = ZONES.find((z) => z.id === route?.[0])?.requires?.find(
-    (id) => !s.technologies.includes(id),
-  );
-  const low = work.short.length > 0;
-  const stockup = (["food", "water"] as const).filter(
-    (id) =>
-      work.short.includes(id) ||
-      (guests.length && count < capacity && s.resources[id] < WELCOME[id]!),
-  );
-  const supplies = stockup.length ? (
-    <button
-      className="town-link"
-      onClick={() => follow("camp", `gather:${stockup[0]}`)}
-    >
-      回营采集{stockup.map((id) => RESOURCE_NAMES[id]).join("和")} ›
-    </button>
-  ) : null;
+  const { rates, demand, short, need, batch, blocked, construction } =
+    residentWork(s);
+  const [step, setStep] = useState(1);
+  const { automatic, growthSeconds, jobs } = s.town;
+  const shortages = (short.length ? short : need)
+    .map((id) => RESOURCE_NAMES[id])
+    .join("、");
+  const growth =
+    blocked || `${INTERVAL - growthSeconds} 秒后 +${fmt(batch)} 人`;
   return (
     <div className="town" data-definition="town" tabIndex={-1}>
       <div className="town-hero">
         <div>
-          <small>人口含你在内</small>
-          <h3>
-            {townName(s)} · {count}/{capacity} 人
-          </h3>
+          <small>{townName(s)} · 总人口</small>
+          <h3>{fmt(count)} 人</h3>
         </div>
-        <div className="town-beds" aria-label={`还有${capacity - count}张空床`}>
-          {Array.from({ length: capacity }, (_, i) => (
-            <i key={i} data-filled={i < count} />
-          ))}
+        <div className="population-space">
+          <span>
+            住房 {fmt(count)} / {fmt(capacity)}
+          </span>
+          <meter aria-label="住房使用率" min={0} max={capacity} value={count} />
+          <strong>{growth}</strong>
         </div>
       </div>
-      {guests.length > 0 && count < capacity && (
-        <section>
-          <h3>门前的来客</h3>
-          {guests.map((p) => (
-            <div className="town-row" key={p.id}>
-              <div>
-                <strong>
-                  {p.name} · {p.from}
-                </strong>
-                <p>{p.story}</p>
-              </div>
-              <ActionButton action={{ type: "welcome", id: p.id }}>
-                邀请入住
-                <small>
-                  食物 {WELCOME.food} · 清水 {WELCOME.water}
-                </small>
-              </ActionButton>
-            </div>
-          ))}
-        </section>
-      )}
-      {!low && supplies}
-      {guests.length > 0 && count >= capacity && (
-        <p className="town-warning">
-          {guests.map((p) => p.name).join("、")}
-          在等空床。升级避难所就能接他们进来。
-        </p>
-      )}
+      <div className="growth-hint">
+        {short.length || blocked === "补给不足" ? (
+          <button
+            className="town-link"
+            onClick={() => follow("camp", `gather:${short[0] || need[0]}`)}
+          >
+            补充{shortages}，恢复{short.length ? "生产" : "增长"} ›
+          </button>
+        ) : blocked === "篝火熄灭" ? (
+          <button className="town-link" onClick={() => follow("camp", "fire")}>
+            添柴后恢复增长 ›
+          </button>
+        ) : blocked === "住房已满" ? (
+          housing ? (
+            "升级住宅可继续增加人口。"
+          ) : !jobs.housing ? (
+            "给营造岗位分配人手，继续扩建住宅。"
+          ) : construction === "缺木石" ? (
+            "营造缺材料。安排伐木和采石，备足 18 木材和 9 石料。"
+          ) : (
+            "营造队正在扩建住宅。"
+          )
+        ) : (
+          `篝火燃着、有空房且粮水够用一分钟时，每 ${INTERVAL} 秒增加一批人口。`
+        )}
+      </div>
       {housing && count >= capacity && (
         <UpgradeLink plan={housing} follow={follow} />
       )}
-      {count > 1 && (
-        <section>
+      <section>
+        <div className="town-tools">
           <h3>
-            居民分工 <small>当班每人每分钟用食物、清水各 {RATION} 份</small>
+            劳力分配 <small>待分配 {fmt(free)} 人</small>
           </h3>
-          {PEOPLE.filter((p) => s.residents[p.id]).map((p) => (
-            <div className="town-row" key={p.id}>
-              <div>
-                <strong>{p.name}</strong>{" "}
-                <small>
-                  {p.from} · {work.status[p.id]}
-                </small>
-              </div>
-              <select
-                aria-label={`安排${p.name}的岗位`}
-                value={s.residents[p.id]}
-                onChange={(e) =>
-                  dispatch(
-                    perform({
-                      type: "assign",
-                      id: p.id,
-                      job: e.target.value as Job,
-                    }),
-                  )
-                }
-              >
-                {JOBS.map((job) => {
-                  const unlocked = jobAvailable(s, job.id);
-                  return (
-                    <option key={job.id} value={job.id} disabled={!unlocked}>
-                      {job.name}
-                      {job.id !== "rest"
-                        ? ` · ${RESOURCE_NAMES[job.id]} +${job.rate}/分`
-                        : " · 不消耗"}
-                      {!unlocked && `（需${facilityName(job.facility!)}）`}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+          <button
+            data-town-auto
+            aria-pressed={automatic}
+            onClick={() =>
+              dispatch(perform({ type: "auto-jobs", enabled: !automatic }))
+            }
+          >
+            自动分工 {automatic ? "开" : "关"}
+          </button>
+        </div>
+        <div className="town-steps">
+          <small>调整人数</small>
+          {[1, 10, 100, 1000].map((n) => (
+            <button
+              key={n}
+              aria-pressed={step === n}
+              onClick={() => setStep(n)}
+            >
+              {n}
+            </button>
           ))}
-          <p className={low ? "town-warning" : ""}>
-            {low
-              ? "口粮不足，居民已停工。把缺的补给采到至少3份就会自动复工。"
-              : "新居民先去伐木，可随时换岗。"}
-            库存保留 {RESERVE} 份饭水，休息、仓满或设施停产时不扣口粮。
+        </div>
+        {JOBS.map(({ id }) => (
+          <JobCount key={id} job={id} step={step} />
+        ))}
+        <p>
+          你计入总人口，不参与分工。自动分工在增员或建成设施时重新分配人手，手动调整后关闭。
+        </p>
+        {s.buildings.cottages > 0 && (
+          <p>
+            <b>营造{construction ? " · " + construction : ""}</b> 每多住 1 人需
+            2 木材和 1 石料。预留 16 木材和 8 石料，空房充足时停建。
           </p>
-          {low && supplies}
-        </section>
-      )}
+        )}
+      </section>
       <section>
         <h3>
           营地收支 <small>库存 / 每分钟净变化</small>
@@ -257,38 +302,26 @@ export function Town({ follow }: { follow: Follow }) {
               return (
                 <div key={id}>
                   <span>{RESOURCE_NAMES[id]}</span>
-                  <b>{Math.floor(s.resources[id])}</b>
+                  <b>{Math.floor(s.resources[id] + 1e-6)}</b>
                   <small data-loss={rate < 0}>
                     {rate > 0 ? "+" : ""}
-                    {Number(rate.toFixed(1))}
+                    {fmt(rate)}
                   </small>
                 </div>
               );
             },
           )}
         </div>
+        <p>
+          每位居民每分钟消耗食物、清水各 {RATION} 份，合计各 {fmt(demand)}{" "}
+          份。为你预留各 {RESERVE} 份。
+        </p>
+        {short.length > 0 && (
+          <p className="town-warning">
+            {shortages}不足。汲水和务农照常进行，其他岗位等补给后复工。
+          </p>
+        )}
       </section>
-      <div className="town-links">
-        {!s.buildings.workbench && (
-          <button onClick={() => follow("camp", "build:workbench")}>
-            建工作台 · 解锁研习与阁楼 ›
-          </button>
-        )}
-        {route &&
-          (need ? (
-            <button onClick={() => follow("research", `research:${need}`)}>
-              研究{TECHNOLOGIES.find((t) => t.id === need)?.name}，去{route[1]}
-              寻找{route[2]} ›
-            </button>
-          ) : (
-            <button onClick={() => follow("explore", `explore:${route[0]}`)}>
-              去{route[1]}寻找{route[2]} ›
-            </button>
-          ))}
-        {!route && s.campaign.completedAt === null && (
-          <p>还有一张床，留给第二章归来的人。</p>
-        )}
-      </div>
       {housing && count < capacity && (
         <UpgradeLink plan={housing} follow={follow} />
       )}

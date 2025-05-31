@@ -4,7 +4,7 @@ import { preview } from "vite";
 import { act, createGame, tick } from "../src/game/engine.ts";
 import { serializeSave } from "../src/game/persistence.ts";
 
-// Play up to the first visitor, then exercise the old save format through
+// Play up to the first population increase, then exercise the old save format through
 // the same import control a returning player uses. Never grant inventory.
 function shelterSave() {
   const state = createGame(undefined, 42);
@@ -15,8 +15,11 @@ function shelterSave() {
   act(state, { type: "build", id: "shelter" });
   tick(state, 10);
   assert.equal(state.buildings.shelter, 1);
+  tick(state, 20);
+  assert.equal(state.town.population, 2);
   act(state, { type: "pause" });
-  delete state.residents;
+  delete state.town;
+  state.residents = { first: "rest" };
   return Buffer.from(serializeSave(state));
 }
 
@@ -84,14 +87,14 @@ async function checkGame(browser, url, width, height) {
     });
     await page.getByText("存档已导入。关闭设置后可继续。").waitFor();
     await activate("dialog .dialog-heading button");
-    await activate(".goal-open");
-    await activate('[data-action="welcome:he"]');
-    const job = page.getByLabel("安排阿禾的岗位");
-    await job.selectOption("stone");
+    await activate("[data-camp-view=town]");
+    const job = page.getByRole("textbox", { name: "采石人数" });
+    assert.equal(await job.inputValue(), "0");
+    await activate(page.getByRole("button", { name: "增加采石人数" }));
     await activate("dialog .dialog-heading button");
     await page.reload();
     await activate("[data-camp-view=town]");
-    assert.equal(await job.inputValue(), "stone");
+    assert.equal(await job.inputValue(), "1");
     await activate('[data-plan="loft"]');
     await page.locator('[data-action="build:workbench"]').waitFor();
     assert.deepEqual(errors, []);

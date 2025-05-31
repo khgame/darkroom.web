@@ -105,7 +105,7 @@ export const BUILDINGS: Building[] = [
     id: "shelter",
     name: "避难所",
     description: "一块不会被雨淋湿的地方。夜里终于有门可关。",
-    effect: "减少夜晚与寒冷的伤害；休息恢复更多生命",
+    effect: "提供4人住房，开放人口与分工，减轻夜间和寒冷伤害，提升休息效果",
     cost: { wood: 12, stone: 6 },
     seconds: 10,
     max: 1,

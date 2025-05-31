@@ -14,7 +14,12 @@ import {
 import { commandAction } from "../src/game/commands.ts";
 import { blueprintAvailable } from "../src/game/planning.ts";
 import { parseSave, serializeSave } from "../src/game/persistence.ts";
-import { beds, population, townName, waiting } from "../src/game/settlement.ts";
+import {
+  available,
+  beds,
+  population,
+  townName,
+} from "../src/game/settlement.ts";
 import { possibilities } from "../src/game/experience.ts";
 import { HOUR_ATTRIBUTES, HOUR_ROUTE } from "../scripts/hour-playthrough.mjs";
 import { decide } from "../scripts/playthrough.mjs";
@@ -28,7 +33,15 @@ function start() {
 function setup() {
   const s = start();
   s.buildings = { shelter: 1, workbench: 1 };
-  act(s, { type: "welcome", id: "he" });
+  s.town.population = 2;
+  return s;
+}
+function city(n = 64) {
+  const s = setup();
+  Object.assign(s.buildings, { loft: 1, collector: 1, garden: 1, cottages: 1 });
+  s.town.population = n;
+  s.town.housing = Math.max(0, n - 64);
+  s.resources.food = s.resources.water = 60;
   return s;
 }
 function run(s, action) {
@@ -37,102 +50,171 @@ function run(s, action) {
 }
 function construct(s, id) {
   run(s, { type: "prepare-build", id });
-  for (let t = 0; s.construction.active && t < 90; t++) tick(s, 1);
+  for (let t = 0; s.construction.active && t < 90; t++) {
+    tick(s, 1);
+    if (s.event) run(s, decide(s));
+  }
   run(s, { type: "build", id });
   tick(s, s.task.remaining);
   assert.equal(s.buildings[id], 1);
 }
 
-test("the first guest helps build the workbench and a trip brings a reason to expand", () => {
+test("a lit shelter fills every twenty supplied seconds without recruiting", () => {
   const s = start();
-  assert.ok(actionReason(s, { type: "welcome", id: "he" }));
+  assert.equal(beds(s), 1);
   construct(s, "shelter");
-  assert.equal(nextGoal(s).action, "town");
-  run(s, { type: "welcome", id: "he" });
-  assert.equal(nextGoal(s).action, "build:workbench");
-  assert.equal(production(s).wood, 6);
-  assert.equal(s.resources.food, 3);
-  act(s, { type: "welcome", id: "he" });
-  assert.equal(s.resources.food, 3);
-  assert.equal(population(s), 2);
-  assert.ok(!blueprintAvailable(s, "loft"));
-  construct(s, "workbench");
-  run(s, { type: "gather", id: "food" });
-  run(s, { type: "gather", id: "water" });
-  run(s, { type: "explore", id: "forest" });
-  tick(s, s.task.remaining);
-  assert.equal(nextGoal(s).action, "build:loft");
-  assert.equal(waiting(s)[0].name, "小桐");
-  assert.match(actionReason(s, { type: "welcome", id: "lin" }), /床位/);
-  construct(s, "loft");
   assert.equal(beds(s), 4);
-  assert.equal(nextGoal(s).action, "town");
-  run(s, { type: "gather", id: "food" });
-  run(s, { type: "gather", id: "water" });
-  run(s, { type: "welcome", id: "lin" });
-  run(s, { type: "assign", id: "lin", job: "knowledge" });
-  assert.equal(population(s), 3);
-  assert.equal(townName(s), "林间村落");
-  assert.equal(production(s).knowledge, 1);
-  assert.equal(nextGoal(s).action, "research:tools");
-});
-
-test("resident shifts pay for work, stop for shortages and respect pause, events and full storage", () => {
-  const s = setup();
-  assert.ok(actionReason(s, { type: "assign", id: "he", job: "food" }));
-  run(s, { type: "assign", id: "he", job: "stone" });
-  tick(s, 60);
-  assert.ok(Math.abs(s.resources.stone - 4) < 1e-8);
-  assert.ok(Math.abs(s.resources.food - 2.5) < 1e-8);
-  s.resources.stone = CAPS.stone;
-  assert.equal(residentWork(s).status.he, "仓满");
-  assert.equal(residentWork(s).consumption, 0);
-  s.resources.stone = 0;
-  s.resources.food = 2;
-  assert.equal(residentWork(s).status.he, "缺饭水");
-  tick(s, 3);
-  assert.equal(s.resources.stone, 0);
-  run(s, { type: "gather", id: "food" });
-  assert.equal(production(s).stone, 4);
+  tick(s, 19);
+  assert.equal(population(s), 1);
   s.status = "paused";
-  tick(s, 5);
+  tick(s, 12);
   s.status = "playing";
   s.event = "whisper";
-  tick(s, 5);
-  assert.equal(s.resources.stone, 0);
-  assert.ok(actionReason(s, { type: "assign", id: "he", job: "rest" }));
+  tick(s, 12);
   s.event = null;
-  run(s, { type: "assign", id: "he", job: "rest" });
-  assert.equal(residentWork(s).consumption, 0);
+  assert.equal(s.town.growthSeconds, 19);
+  s.resources.water = 2;
+  tick(s, 1);
+  assert.equal(residentWork(s).blocked, "补给不足");
+  run(s, { type: "gather", id: "water" });
+  tick(s, 1);
+  assert.equal(population(s), 2);
+  assert.equal(nextGoal(s).action, "town");
+  run(s, { type: "assign", job: "wood", count: 1 });
+  assert.equal(nextGoal(s).action, "build:workbench");
+  assert.equal(production(s).wood, 6);
+  tick(s, 40);
+  assert.equal(population(s), 4);
+  assert.equal(residentWork(s).blocked, "住房已满");
+  assert.equal(available(s), 2);
+  assert.ok(!blueprintAvailable(s, "loft"));
+  construct(s, "workbench");
+  assert.equal(nextGoal(s).action, "build:loft");
+  construct(s, "loft");
+  assert.equal(beds(s), 16);
+  run(s, { type: "assign", job: "knowledge", count: 2 });
+  assert.equal(production(s).knowledge, 2);
 });
 
-test("production upgrades apply to each unit, preserve inputs and observe facility switches", () => {
+test("population waits for fire and provisions, retaining partial progress", () => {
   const s = setup();
-  s.buildings = { ...s.buildings, collector: 2, garden: 1, woodcutter: 1 };
-  run(s, { type: "assign", id: "he", job: "water" });
+  s.fire = 5;
+  tick(s, 10);
+  assert.equal(s.town.growthSeconds, 4);
+  assert.equal(residentWork(s).blocked, "篝火熄灭");
+  s.fire = 100;
+  s.resources.food = 2.6;
+  tick(s, 5);
+  assert.equal(s.town.growthSeconds, 4);
+  assert.deepEqual(residentWork(s).need, ["food"]);
+  s.resources.food = 10;
+  tick(s, 16);
+  assert.equal(population(s), 3);
+});
+
+test("manual counts cannot overbook, fractionalize, unlock or duplicate labor", () => {
+  const s = setup();
+  const assign = (count, job = "stone") => ({ type: "assign", job, count });
+  for (const n of [2, -1, 0.3, NaN, "1", Infinity])
+    assert.ok(actionReason(s, assign(n)));
+  assert.ok(actionReason(s, assign(1, "food")));
+  assert.ok(actionReason(s, assign(1, "housing")));
+  run(s, assign(1));
+  run(s, assign(1));
+  assert.equal(available(s), 0);
+  assert.ok(actionReason(s, assign(1, "wood")));
+  s.resources.stone = CAPS.stone - 0.01;
+  tick(s, 1);
+  assert.equal(s.resources.stone, CAPS.stone);
+  s.resources.stone = 0;
+  s.resources.food = 2;
+  assert.deepEqual(residentWork(s).short, ["food"]);
+  tick(s, 3);
+  assert.equal(s.resources.stone, 0);
+  assert.equal(s.resources.food, 2);
+  run(s, { type: "gather", id: "food" });
+  assert.equal(production(s).stone, 4);
+  run(s, assign(0));
+  assert.equal(available(s), 1);
+  assert.equal(residentWork(s).demand, 0.5);
+  s.event = "whisper";
+  assert.ok(actionReason(s, assign(1)));
+});
+
+test("automatic jobs cover new arrivals until the player reallocates labor", () => {
+  const s = setup();
+  run(s, { type: "auto-jobs", enabled: true });
+  assert.equal(available(s), 0);
+  tick(s, 20);
+  assert.equal(population(s), 3);
+  assert.equal(available(s), 0);
+  run(s, { type: "assign", job: "wood", count: 0 });
+  assert.equal(s.town.automatic, false);
+  tick(s, 20);
+  assert.equal(available(s), 3);
+  run(s, { type: "auto-jobs", enabled: true });
+  assert.equal(available(s), 0);
+  assert.equal(s.town.jobs.stone, 1);
+});
+
+test("production upgrades affect each facility while disabled jobs and shortages recover", () => {
+  const s = setup();
+  Object.assign(s.buildings, { collector: 2, garden: 1, woodcutter: 1 });
+  run(s, { type: "assign", job: "water", count: 1 });
   assert.equal(production(s).water, 12 - 2 + 4 - 0.5);
   s.buildings.cistern = 1;
   assert.equal(production(s).water, 18 - 2 + 4 - 0.5);
   toggleProduction(s, "collector");
-  assert.equal(residentWork(s).status.he, "设施停产");
-  assert.equal(production(s).water, -2);
-  assert.equal(production(s).food, 4);
+  assert.equal(production(s).water, -2.5);
+  assert.equal(production(s).food, 3.5);
   assert.equal(production(s).wood, 8);
   assert.ok(!blueprintAvailable(s, "terrace"));
-  s.buildings.loft = 1;
-  s.discoveries = { river: 1, forest: 1 };
-  s.resources.food = s.resources.water = 20;
-  for (const id of ["lin", "an"]) {
-    run(s, { type: "welcome", id });
-    run(s, { type: "assign", id, job: "rest" });
-  }
+  s.town.population = 4;
   assert.ok(blueprintAvailable(s, "terrace"));
   s.buildings.terrace = s.buildings.sawmill = 1;
-  assert.equal(production(s).food, 6);
-  assert.equal(production(s).water, -2);
+  assert.equal(production(s).food, 4.5);
+  assert.equal(production(s).water, -3.5);
   assert.equal(production(s).wood, 12);
-  s.resources.food = CAPS.food;
-  assert.equal(production(s).water, undefined);
+  toggleProduction(s, "collector");
+  s.resources.food = s.resources.water = 2;
+  run(s, { type: "assign", job: "food", count: 1 });
+  tick(s, 5);
+  assert.ok(s.resources.food > 2 && s.resources.water > 2);
+});
+
+test("housing grows in worker seconds, paying for each place and preserving building supplies", () => {
+  const s = city();
+  assert.equal(nextGoal(s).action, "town");
+  s.resources.wood = 18;
+  s.resources.stone = 9;
+  run(s, { type: "assign", job: "housing", count: 1 });
+  tick(s, 9);
+  assert.equal(beds(s), 64);
+  const restored = parseSave(serializeSave(s)).state;
+  tick(restored, 1);
+  assert.equal(beds(restored), 65);
+  assert.equal(restored.resources.wood, 16);
+  assert.equal(restored.resources.stone, 8);
+  tick(restored, 20);
+  assert.equal(beds(restored), 65);
+  assert.equal(population(restored), 65);
+  assert.equal(residentWork(restored).construction, "缺木石");
+  assert.equal(townName(restored), "河谷小镇");
+});
+
+test("a million residents can feed each other and expand with six job counts", () => {
+  const s = city(1_000_000);
+  s.resources.food = s.resources.water = 2;
+  run(s, { type: "auto-jobs", enabled: true });
+  assert.deepEqual(residentWork(s).short, []);
+  assert.equal(available(s), 0);
+  tick(s, 21);
+  assert.ok(beds(s) > population(s));
+  assert.equal(population(s), 1_002_000);
+  assert.equal(available(s), 0);
+  assert.equal(Object.keys(s.town.jobs).length, 6);
+  assert.ok(JSON.stringify(s.town).length < 300);
+  assert.deepEqual(parseSave(serializeSave(s)).state, s);
 });
 
 test("upgrades share materials, one task, cancellation and save validation with construction", () => {
@@ -150,9 +232,9 @@ test("upgrades share materials, one task, cancellation and save validation with 
   assert.deepEqual(restored, s);
   run(s, { type: "cancel" });
   assert.equal(s.resources.wood, 10);
-  assert.equal(beds(s), 2);
+  assert.equal(beds(s), 4);
   tick(restored, restored.task.remaining);
-  assert.equal(beds(restored), 4);
+  assert.equal(beds(restored), 16);
   assert.ok(actionReason(restored, { type: "build", id: "loft" }));
   assert.equal(blueprintAvailable(restored, "loft"), false);
   act(restored, { type: "pause" });
@@ -161,23 +243,46 @@ test("upgrades share materials, one task, cancellation and save validation with 
   assert.equal(beds(restored), 1);
 });
 
-test("old saves add no free workers and invalid residents or building chains cannot load", () => {
+test("earlier saves preserve existing jobs, idle labor and story progress", () => {
   const old = setup();
-  delete old.residents;
-  const migrated = parseSave(serializeSave(old)).state;
-  assert.deepEqual(migrated.residents, {});
-  assert.equal(migrated.buildings.shelter, 1);
+  delete old.town;
+  const read = () => parseSave(serializeSave(old)).state;
+  assert.equal(population(read()), 1);
+  old.buildings.loft = 1;
+  old.residents = { first: "stone", second: "stone", third: "rest" };
+  old.meta.journal = [
+    "原有故事",
+    "旅人住了下来，先去伐木。可在人口册换岗。篝火营地 · 人口 2/2",
+  ];
+  const s = read();
+  assert.equal(population(s), 4);
+  assert.equal(available(s), 1);
+  assert.equal(s.town.jobs.stone, 2);
+  assert.equal("residents" in s, false);
+  assert.equal(s.meta.journal[0], "原有故事");
+  assert.doesNotMatch(s.meta.journal[1], /旅人/);
+  assert.deepEqual(s.resources, old.resources);
+  assert.deepEqual(parseSave(serializeSave(s)).state, s);
+  old.residents.first = "invented";
+  assert.throws(read);
+});
+
+test("invalid population, labor, construction and upgrade chains cannot load", () => {
   for (const mutate of [
-    (s) => (s.residents.he = "food"),
-    (s) => (s.residents.he = "invented"),
-    (s) => (s.residents.unknown = "wood"),
+    (s) => (s.town.population = 0),
+    (s) => (s.town.population = 5),
+    (s) => (s.town.population = 1.5),
+    (s) => (s.town.automatic = 1),
+    (s) => (s.town.growthSeconds = 20),
+    (s) => (s.town.housing = 1),
+    (s) => (s.town.labor = 10),
+    (s) => (s.town.jobs.stone = -1),
+    (s) => (s.town.jobs.wood = 0.25),
+    (s) => (s.town.jobs.extra = 1),
+    (s) => (s.town.jobs.food = 1),
+    (s) => (s.town.jobs.stone = s.town.jobs.wood = 1),
     (s) => (s.buildings.cottages = 1),
     (s) => (s.buildings.cistern = 1),
-    (s) => (s.residents.lin = "rest"),
-    (s) => {
-      s.discoveries.forest = 1;
-      s.residents.lin = "wood";
-    },
     (s) => {
       s.task = { kind: "build", id: "loft", remaining: 1, total: 1 };
     },
@@ -188,40 +293,34 @@ test("old saves add no free workers and invalid residents or building chains can
   }
 });
 
-test("a working town can house all six guests and finish both chapters on natural resources", () => {
-  const route = HOUR_ROUTE.flatMap((step) => {
-    const extra = {
-      workbench: [
-        ["explore", "forest"],
-        ["build", "loft"],
-      ],
-      collector: [["build", "cistern"]],
-      garden: [
-        ["build", "terrace"],
-        ["build", "cottages"],
-      ],
-      kiln: [["build", "sawmill"]],
-    };
-    return step[0] === "build" ? [step, ...(extra[step[1]] || [])] : [step];
-  });
+test("three worlds can grow past ten thousand and finish both chapters on natural resources", () => {
+  const extra = {
+    workbench: ["loft"],
+    collector: ["cistern"],
+    garden: ["terrace", "cottages"],
+    kiln: ["sawmill"],
+  };
+  const route = HOUR_ROUTE.flatMap((step) =>
+    step[0] === "build"
+      ? [step, ...(extra[step[1]] || []).map((id) => ["build", id])]
+      : [step],
+  );
   for (const seed of [1, 7, 42]) {
     const s = createGame(undefined, seed);
     for (const id of HOUR_ATTRIBUTES) act(s, { type: "upgrade", id });
-    for (let i = 0; i < 6000 && s.campaign.completedAt === null; i++) {
-      const guest = waiting(s)[0];
-      const invite = guest && { type: "welcome", id: guest.id };
-      const action =
-        invite && !actionReason(s, invite) ? invite : decide(s, route);
+    for (let i = 0; i < 6000 && !s.campaign.completedAt; i++) {
+      if (s.buildings.shelter && !s.town.automatic && !s.event)
+        run(s, { type: "auto-jobs", enabled: true });
+      const action = decide(s, route);
       if (action) act(s, action);
       tick(s, 1);
     }
     assert.equal(s.status, "won", `world ${seed}: ${nextGoal(s).title}`);
     assert.ok(s.campaign.completedAt);
-    run(s, { type: "continue" });
-    run(s, { type: "welcome", id: "ling" });
-    assert.equal(townName(s), "灯火小城");
-    assert.equal(population(s), 7);
-    assert.equal(beds(s), 7);
+    assert.equal(townName(s), "万家灯火");
+    assert.ok(population(s) > 10000);
+    assert.ok(beds(s) > population(s));
+    assert.equal(available(s), 0);
     assert.equal(s.buildings.sawmill, 1);
     assert.deepEqual(parseSave(serializeSave(s)).state, s);
   }
@@ -233,18 +332,4 @@ test("keyboard and blueprint titles start the same gated upgrade", () => {
     assert.ok(actionReason(start(), commandAction(text)));
   }
   assert.equal(commandAction("升级 不存在"), null);
-});
-
-test("two workers sharing the last storage space only consume the fraction they produce", () => {
-  const s = setup();
-  s.buildings.loft = 1;
-  s.discoveries.forest = 1;
-  s.resources.food = s.resources.water = 10;
-  run(s, { type: "welcome", id: "lin" });
-  s.resources.wood = CAPS.wood - 0.05;
-  const before = s.resources.food;
-  tick(s, 1);
-  assert.equal(s.resources.wood, CAPS.wood);
-  assert.ok(Math.abs(before - s.resources.food - 0.25 / 60) < 1e-8);
-  assert.equal(residentWork(s).consumption, 0);
 });

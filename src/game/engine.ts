@@ -6,8 +6,8 @@ import {
   rank,
 } from "./character.ts";
 import {
-  PEOPLE, JOBS, WELCOME, beds, jobAvailable, population,
-  shifts, townName, upgradeReady, waiting,
+  JOBS, advanceTown, available, balanceJobs, beds, emptyTown, jobAvailable,
+  population, shifts, townName, upgradeReady,
 } from "./settlement.ts";
 import { JUNK, LOOT, SPECIAL } from "./rpg-content.ts";
 import {
@@ -113,7 +113,7 @@ export function createGame(meta?: Meta, seed = 20261002): GameState {
     fire: 0,
     lit: false,
     buildings: {},
-    residents: {},
+    town: emptyTown(),
     technologies: [],
     discoveries: {},
     disabled: [],
@@ -350,18 +350,11 @@ function facilities(s: GameState): Cost {
   return rates;
 }
 export function residentWork(s: GameState) {
-  return shifts(s, CAPS, facilities(s));
+  return shifts(s, facilities(s));
 }
 
 export function production(s: GameState): Cost {
-  const rates = facilities(s);
-  if (!Object.keys(s.residents).length) return rates;
-  const work = shifts(s, CAPS, rates);
-  for (const [id, rate] of Object.entries(work.rates)) {
-    const key = id as Resource;
-    rates[key] = (rates[key] || 0) + rate;
-  }
-  return rates;
+  return residentWork(s).rates;
 }
 
 export function questAvailable(s: GameState, id: string): boolean {
@@ -388,19 +381,14 @@ function outputsFit(s: GameState, output: Cost): boolean {
   );
 }
 export function actionReason(s: GameState, action: Action): string | null {
-  if (action.type === "welcome" || action.type === "assign") {
-    if (!["playing", "paused"].includes(s.status)) return "先开始或继续旅程";
+  if (action.type === "assign" || action.type === "auto-jobs") {
+    if (!["playing","paused"].includes(s.status)) return "先开始或继续旅程";
     if (s.event) return "先回应眼前的事件";
     if (!s.buildings.shelter) return "先建避难所";
-    const person = PEOPLE.find((p) => p.id === action.id);
-    if (!person || !person.met(s)) return "还没有遇见这位来客";
-    if (action.type === "assign") {
-      if (!s.residents[person.id]) return "先邀请入住";
-      return jobAvailable(s, action.job) ? null : "岗位尚未开放";
-    }
-    if (s.residents[person.id]) return "已经入住";
-    if (population(s) >= beds(s)) return "床位已满，先升级避难所";
-    return canAfford(s, WELCOME) ? null : "入住需要食物和清水各2份";
+    if (action.type === "auto-jobs") return typeof action.enabled === "boolean" ? null : "分工设置无效";
+    if (!jobAvailable(s, action.job)) return "岗位尚未开放";
+    return Number.isSafeInteger(action.count) && action.count >= 0 &&
+      action.count <= available(s) + s.town.jobs[action.job] ? null : "人数不能超过可用劳力";
   }
   if (action.type === "stop-construction")
     return s.construction?.active ? null : "没有进行中的备料";
@@ -787,20 +775,16 @@ export function act(s: GameState, action: Action): void {
     return;
   }
   switch (action.type) {
-    case "welcome": {
-      const person = PEOPLE.find((p) => p.id === action.id)!;
-      pay(s, WELCOME);
-      s.residents[person.id] = "wood";
-      const text = `${person.name}住了下来，先去伐木。可在人口册换岗。${townName(s)} · 人口 ${population(s)}/${beds(s)}`;
-      log(s, text, "good", "milestone");
-      journal(s, text);
+    case "auto-jobs":
+      s.town.automatic = action.enabled;
+      balanceJobs(s);
+      log(s, action.enabled ? "开启自动分工。人口增长和新设施建成时会重新安排岗位。" : "已改为手动分工，现有岗位保留。");
       return;
-    }
     case "assign": {
-      s.residents[action.id] = action.job;
+      s.town.automatic = false;
+      s.town.jobs[action.job] = action.count;
       const job = JOBS.find((j) => j.id === action.job)!;
-      const person = PEOPLE.find((p) => p.id === action.id)!;
-      log(s, `${person.name} · ${job.name}。`, "action");
+      log(s, `${job.name} · ${action.count}人，待分配${available(s)}人。`, "action");
       return;
     }
     case "prepare-build":
@@ -1176,10 +1160,11 @@ function finishTask(s: GameState, task: Task): void {
     }
     case "build": {
       s.buildings[task.id] = (s.buildings[task.id] || 0) + 1;
+      balanceJobs(s);
       experience(s, 12);
       const building = BUILDINGS.find((d) => d.id === task.id)!;
       if (task.id === "shelter") {
-        log(s, "避难所建成。阿禾在门外等你。打开人口册，给她留一张床。", "story", "milestone");
+        log(s, "避难所建成，可住4人。留住火光、食物和清水，人口就会增长。", "story", "milestone");
         return;
       }
       log(s, `${building.name}建成。${building.effect}。`, "good", "milestone");
@@ -1223,7 +1208,6 @@ function finishTask(s: GameState, task: Task): void {
     case "explore": {
       const zone = ZONES.find((z) => z.id === task.id)!;
       const visits = s.discoveries[zone.id] || 0;
-      const before = waiting(s);
       s.discoveries[zone.id] = visits + 1;
       changeResources(s, zone.rewards);
       experience(s, visits < 3 ? 12 : 3);
@@ -1255,11 +1239,6 @@ function finishTask(s: GameState, task: Task): void {
         "story",
         "discovery",
       );
-      const guest = waiting(s).find((p) => !before.includes(p));
-      if (guest) {
-        const tip = population(s) >= beds(s) ? "先给避难所添床位。" : "在人口册邀请入住。";
-        log(s, `${zone.name}遇到了${guest.name}。${tip}`, "story", "milestone");
-      }
       const revisit = RETURN_STORIES.find((q) => q.zone === zone.id);
       if (
         s.campaign.step === TRAIL.length &&
@@ -1379,7 +1358,15 @@ export function tick(s: GameState, elapsed: number): void {
     s.health = clamp(s.health + healthChange);
     if (s.buildings.ward && !s.disabled.includes("ward"))
       s.sanity = clamp(s.sanity + 3 / 60);
-    const rates = production(s);
+    const work = residentWork(s);
+    const rates = work.rates;
+    const previousTown = townName(s);
+    const arrivals = advanceTown(s, work);
+    if (arrivals && (previousTown !== townName(s) || population(s) === 2 || population(s) === beds(s))) {
+      const note = population(s) === beds(s) ? "住房已满，打开人口册扩建。" :
+        s.town.automatic ? "已自动分配岗位。" : "打开人口册分配岗位。";
+      log(s, `${townName(s)} · 人口 +${arrivals}，共${population(s)}人。${note}`, "good", "milestone");
+    }
     changeResources(
       s,
       Object.fromEntries(
@@ -1569,24 +1556,27 @@ export function nextGoal(s: GameState): {
       action: `trail:${step.id}`,
     };
   }
-  if (s.buildings.shelter && !s.buildings.workbench && population(s) === 1)
+  if (s.buildings.shelter && !s.buildings.workbench && available(s) > 0)
     return {
-      title: "第一位来客 · 阿禾",
-      text: "留出2食物、2清水，请她帮忙备木。也可先建工作台。",
+      title: "分配营地劳力",
+      text: "安排伐木和采石，凑齐工作台需要的16木材和8石料。",
       tab: "camp", action: "town",
     };
-  // A side path appears at its point of use. Further main-story progress
-  // clears it even if the player chooses to keep a solo camp.
-  const guest = waiting(s)[0];
-  if (s.buildings.workbench && population(s) === 2 && guest &&
-      !s.buildings.loft && !s.buildings.collector)
+  if (s.buildings.workbench && population(s) === beds(s) &&
+      s.buildings.shelter && !s.buildings.loft && !s.buildings.collector)
     return {
-      title: "给来客添两张床", text: "工作台可以加工木梁。升级避难所，让人口上限从2增至4。",
+      title: "扩建避难所", text: "住房已满。搭建阁楼可让营地从4人扩至16人。",
       tab: "camp", action: "build:loft",
     };
-  if (s.buildings.loft && population(s) === 2 && guest && !s.buildings.garden)
+  if (population(s) === beds(s) && s.buildings.loft && s.buildings.collector &&
+      s.buildings.garden && !s.buildings.cottages && !s.buildings.woodcutter)
     return {
-      title: `邀请${guest.name}入住`, text: "阁楼有了空床。安排一位居民在工作台研习，持续积累知识。",
+      title: "沿水渠修建长街", text: "把住房扩至64人，开放营造岗位。之后可以持续建设住宅。",
+      tab: "camp", action: "build:cottages",
+    };
+  if (population(s) === beds(s) && s.buildings.cottages && !s.town.jobs.housing && !s.buildings.kiln)
+    return {
+      title: "安排营造人手", text: "分配营造岗位或开启自动分工，用木材和石料继续扩建。",
       tab: "camp", action: "town",
     };
   const steps: {

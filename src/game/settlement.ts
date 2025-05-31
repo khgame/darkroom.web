@@ -1,4 +1,4 @@
-import type { Building, Cost, GameState, Job, Resource } from "./model.ts";
+import type { Building, Cost, GameState, Job } from "./model.ts";
 
 // Upgrades are one-off blueprints. Their own IDs keep existing counts, orders
 // and in-flight construction intact when a v1 save gains this system.
@@ -13,9 +13,9 @@ export const UPGRADES: Building[] = [
       needs: ["shelter", "workbench"],
       population: 2,
     },
-    description: "用工作台锯出榫口，在房梁下搭两张铺。",
+    description: "把房梁下的空间隔成几间通铺。",
     cost: { wood: 14, stone: 6 },
-    effect: "人口上限 2 → 4，林缘和河岸的来客有地方住了",
+    effect: "住房容量 4 → 16 人",
   },
   {
     id: "cottages",
@@ -27,9 +27,9 @@ export const UPGRADES: Building[] = [
       needs: ["loft", "collector", "garden"],
       population: 3,
     },
-    description: "顺着菜园的水渠，在街边添三间屋。",
+    description: "沿着水渠修一条街，把新住宅接入营地。",
     cost: { wood: 28, stone: 18, fiber: 8 },
-    effect: "人口上限 4 → 7，为远方归来的人留出床位",
+    effect: "住房容量 16 → 64 人，开放营造岗位，持续扩建住宅",
   },
   {
     id: "cistern",
@@ -63,81 +63,56 @@ export const UPGRADES: Building[] = [
   },
 ];
 
-export const PEOPLE = [
-  {
-    id: "he",
-    name: "阿禾",
-    from: "第一夜",
-    story: "屋外有人敲门。她把斧头放在门槛上，问能不能用一捆柴换一夜安稳。",
-    met: (s: GameState) => !!s.buildings.shelter,
-  },
-  {
-    id: "lin",
-    name: "小桐",
-    from: "林缘",
-    story: "树上的路标是他刻的。他想在屋旁种一棵新树。",
-    met: (s: GameState) => !!s.discoveries.forest,
-  },
-  {
-    id: "an",
-    name: "安婆婆",
-    from: "河岸",
-    story: "她带来一把种子，问这里的水够不够浇一畦菜。",
-    met: (s: GameState) => !!s.discoveries.river,
-  },
-  {
-    id: "xu",
-    name: "老徐",
-    from: "失落旧镇",
-    story: "砌墙的泥刀还在，他想给新街砌第一块砖。",
-    met: (s: GameState) => !!s.discoveries.ruins,
-  },
-  {
-    id: "xing",
-    name: "星野",
-    from: "荒废观星台",
-    story: "他带着一摞星图，想找一盏能彻夜亮着的灯。",
-    met: (s: GameState) =>
-      !!s.discoveries.observatory || s.quests.settlement === "shelter",
-  },
-  {
-    id: "ling",
-    name: "铃",
-    from: "第二章归途",
-    story: "收音机终于安静下来。铃想在火边留一张自己的椅子。",
-    met: (s: GameState) => s.campaign.completedAt !== null,
-  },
-];
 export const JOBS: {
   id: Job;
   name: string;
   rate: number;
   facility?: string;
 }[] = [
-  { id: "rest", name: "休息", rate: 0 },
   { id: "wood", name: "伐木", rate: 6 },
   { id: "stone", name: "采石", rate: 4 },
   { id: "water", name: "汲水", rate: 4, facility: "collector" },
   { id: "food", name: "务农", rate: 3, facility: "garden" },
   { id: "knowledge", name: "研习", rate: 1, facility: "workbench" },
+  { id: "housing", name: "营造", rate: 6, facility: "cottages" },
 ];
-export const WELCOME: Cost = { food: 2, water: 2 };
+
 export const RESERVE = 2;
 export const RATION = 0.5;
-export const population = (s: GameState) => 1 + Object.keys(s.residents).length;
+export const INTERVAL = 20;
+export const emptyTown = (): GameState["town"] => ({
+  population: 1,
+  jobs: { wood: 0, stone: 0, water: 0, food: 0, knowledge: 0, housing: 0 },
+  automatic: false,
+  growthSeconds: 0,
+  housing: 0,
+  labor: 0,
+});
+export const population = (s: GameState) => s.town.population;
+export const available = (s: GameState) =>
+  population(s) - 1 - Object.values(s.town.jobs).reduce((a, b) => a + b, 0);
 export const beds = (s: GameState) =>
-  s.buildings.cottages ? 7 : s.buildings.loft ? 4 : s.buildings.shelter ? 2 : 1;
-export const townName = (s: GameState) =>
-  population(s) >= 5
-    ? "灯火小城"
-    : population(s) >= 3
-      ? "林间村落"
-      : "篝火营地";
-export const waiting = (s: GameState) =>
-  PEOPLE.filter((p) => p.met(s) && !s.residents[p.id]);
+  s.buildings.cottages
+    ? 64 + s.town.housing
+    : s.buildings.loft
+      ? 16
+      : s.buildings.shelter
+        ? 4
+        : 1;
+export const townName = (s: GameState) => {
+  const n = population(s);
+  return n >= 10000
+    ? "万家灯火"
+    : n >= 1000
+      ? "山间城市"
+      : n >= 64
+        ? "河谷小镇"
+        : n >= 8
+          ? "林间村落"
+          : "篝火营地";
+};
 export const nextHousing = (s: GameState) =>
   UPGRADES.find((b) => b.upgrade?.base === "shelter" && !s.buildings[b.id]);
-
 export function upgradeReady(s: GameState, b: Building) {
   return (
     !b.upgrade ||
@@ -145,55 +120,139 @@ export function upgradeReady(s: GameState, b: Building) {
       population(s) >= b.upgrade.population)
   );
 }
-
 export function jobAvailable(s: GameState, job: Job) {
   return JOBS.some(
     (j) => j.id === job && (!j.facility || !!s.buildings[j.facility]),
   );
 }
 
-// Each second, pay for productive shifts only. Cap output against what the
-// other facilities will actually leave available in storage this tick.
-export function shifts(
-  s: GameState,
-  caps: Record<Resource, number>,
-  base: Cost,
-) {
-  const rates: Cost = {};
-  const status: Record<string, string> = {};
-  let working = 0;
-  for (const [person, id] of Object.entries(s.residents)) {
-    const job = JOBS.find((j) => j.id === id)!;
-    if (id === "rest") status[person] = "休息";
-    else if (job.facility && s.disabled.includes(job.facility))
-      status[person] = "设施停产";
-    else {
-      const room =
-        (caps[id] - s.resources[id]) * 60 - (base[id] || 0) - (rates[id] || 0);
-      if (room <= 0.000001) status[person] = "仓满";
-      else {
-        const output = Math.min(job.rate, room);
-        rates[id] = (rates[id] || 0) + output;
-        working += output / job.rate;
-        status[person] = "当班";
-      }
+// Assign whole groups, with enough workers to feed the town before expansion.
+// Recalculate only on arrivals or construction, never once per inhabitant.
+export function balanceJobs(s: GameState) {
+  if (!s.town.automatic) return;
+  const n = population(s) - 1;
+  const jobs = emptyTown().jobs;
+  let free = n;
+  function staff(id: Job, wanted: number) {
+    if (!jobAvailable(s, id)) return;
+    jobs[id] = Math.min(free, wanted);
+    free -= jobs[id];
+  }
+  staff("food", Math.ceil(n / 5));
+  staff("water", Math.ceil(n / 6));
+  staff("housing", Math.floor(n / 10));
+  staff("knowledge", Math.floor(n / 12));
+  staff("stone", Math.floor(free * 0.4));
+  staff("wood", free);
+  s.town.jobs = jobs;
+}
+
+// All flows are per minute. Net out concurrent production and consumption
+// before applying storage limits so a large town can feed itself in real time.
+export function shifts(s: GameState, base: Cost) {
+  const { jobs, labor } = s.town;
+  const demand = (population(s) - 1) * RATION;
+  const rates: Cost = { ...base };
+  const short: ("food" | "water")[] = [];
+  const need: ("food" | "water")[] = [];
+  const space = beds(s) - population(s);
+  // Recruitment slows relative to city size. A fixed percentage every
+  // twenty seconds would multiply the population out of scale in one run.
+  const n = population(s);
+  const batch = Math.min(
+    space,
+    Math.max(1, Math.floor(Math.min(n / 5, 2 * Math.sqrt(n)))),
+  );
+  for (const job of JOBS) {
+    if (
+      job.id === "housing" ||
+      !jobs[job.id] ||
+      (job.facility && s.disabled.includes(job.facility))
+    )
+      continue;
+    rates[job.id] = (rates[job.id] || 0) + job.rate * jobs[job.id];
+  }
+  for (const id of ["food", "water"] as const) {
+    const gross = rates[id] || 0;
+    const stock = Math.max(0, s.resources[id] - RESERVE);
+    if (gross + stock * 60 + 1e-7 < demand) short.push(id);
+    if (gross + stock + 1e-7 < demand + batch * RATION) need.push(id);
+    if (demand)
+      rates[id] = Math.max(gross - demand, Math.min(gross, 0) - stock * 60);
+  }
+  if (short.length) {
+    for (const id of ["wood", "stone", "knowledge"] as const) {
+      if (base[id] !== undefined) rates[id] = base[id];
+      else delete rates[id];
     }
   }
-  const consumption = working * RATION;
-  const short = (["food", "water"] as const).filter(
-    (id) =>
-      consumption > 0 &&
-      s.resources[id] + Math.min(0, base[id] || 0) / 60 <
-        RESERVE + consumption / 60,
+  // One housing place takes ten worker-seconds, two wood and one stone.
+  // Keep enough spare housing for the next waves without draining the camp.
+  const target = Math.max(16, Math.ceil(population(s) / 2));
+  const building = jobs.housing > 0 && !short.length && space < target;
+  const effort = labor + (building ? jobs.housing : 0);
+  const materials = Math.max(
+    0,
+    Math.floor(
+      Math.min(
+        (s.resources.wood + (rates.wood || 0) / 60 - 16) / 2,
+        s.resources.stone + (rates.stone || 0) / 60 - 8,
+      ) + 1e-7,
+    ),
   );
-  if (short.length) {
-    for (const id of Object.keys(status))
-      if (status[id] === "当班") status[id] = "缺饭水";
-    return { rates: {} as Cost, status, consumption: 0, short };
+  const built = building
+    ? Math.min(
+        Math.floor(effort / 10),
+        materials,
+        target - space,
+        Number.MAX_SAFE_INTEGER - beds(s),
+      )
+    : 0;
+  if (built) {
+    rates.wood = (rates.wood || 0) - built * 120;
+    rates.stone = (rates.stone || 0) - built * 60;
   }
-  if (consumption) {
-    rates.food = (rates.food || 0) - consumption;
-    rates.water = (rates.water || 0) - consumption;
-  }
-  return { rates, status, consumption, short };
+  const nextLabor = Math.min(9, effort - built * 10);
+  const blocked = !s.buildings.shelter
+    ? "需要避难所"
+    : !space
+      ? "住房已满"
+      : !s.fire
+        ? "篝火熄灭"
+        : need.length
+          ? "补给不足"
+          : "";
+  const construction = !jobs.housing
+    ? ""
+    : short.length
+      ? "缺饭水"
+      : !building
+        ? "空房充足"
+        : !materials
+          ? "缺木石"
+          : "扩建中";
+  return {
+    rates,
+    demand,
+    short,
+    need,
+    batch,
+    blocked,
+    built,
+    nextLabor,
+    construction,
+  };
+}
+
+export function advanceTown(s: GameState, work: ReturnType<typeof shifts>) {
+  const town = s.town;
+  town.housing += work.built;
+  town.labor = work.nextLabor;
+  if (work.blocked) return 0;
+  town.growthSeconds++;
+  if (town.growthSeconds < INTERVAL) return 0;
+  town.growthSeconds = 0;
+  town.population += work.batch;
+  balanceJobs(s);
+  return work.batch;
 }

@@ -505,8 +505,8 @@ export function Camp({
       aria-label="营地场景"
     >
       <div className="camp-world">
-        <div className="camp-picture" data-village={size >= 3 || undefined} aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}art/${size >= 3 ? "camp-v2" : "camp-woodcut-v3"}.webp`} alt="" fetchPriority="high" />
+        <div className="camp-picture" data-village={size >= 8 || undefined} aria-hidden="true">
+          <img src={`${import.meta.env.BASE_URL}art/${size >= 8 ? "camp-v2" : "camp-woodcut-v3"}.webp`} alt="" fetchPriority="high" />
           <div className="camp-vignette" />
           <div className="camp-firelight" />
           <svg className="camp-flame" viewBox="0 0 50 60">
@@ -521,10 +521,10 @@ export function Camp({
             {!lit
               ? "先让这里亮起来。"
               : fire > 0
-                ? size >= 5 ? "长街亮起了灯。" : size >= 3 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
+                ? size >= 64 ? "长街亮起了灯。" : size >= 8 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
                 : "火熄了，人还在。"}
           </h1>
-          <span>{size > 1 ? `火边有了${size}个人。打开人口册，看看大家在忙什么。` : buildings.shelter ? "门外有人敲门。打开人口册，给来客留张床。" : "木屋、旧物与一束仍在等人的光"}</span>
+          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 打开人口册分配劳力和扩建住宅。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
         </div>
         {sites.length > 0 && <div className="camp-footprint" aria-label="已建营地设施">
           {sites.slice(0, 4).map((b) => <button key={b.id}

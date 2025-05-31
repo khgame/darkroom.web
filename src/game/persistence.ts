@@ -1,4 +1,4 @@
-import { PEOPLE, UPGRADES, beds, jobAvailable, population, upgradeReady } from "./settlement.ts";
+import { INTERVAL, JOBS, UPGRADES, available, beds, emptyTown, jobAvailable, population, upgradeReady } from "./settlement.ts";
 import { createCharacter } from "./character.ts";
 import { TRAIL, createCampaign } from "./campaign.ts";
 import { JUNK, SPECIAL } from "./rpg-content.ts";
@@ -30,6 +30,18 @@ const finite = (
   value <= max;
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
+// Replace retired roster prompts in old logs without changing story entries.
+function populationNote(text: string) {
+  if (/^避难所建成。.*在门外等你。打开人口册/.test(text))
+    return "避难所建成。留住火光、食物和清水，人口就会增长。";
+  if (/遇到了.+。(先给避难所添床位|在人口册邀请入住)。$/.test(text))
+    return "旅途中遇到了其他幸存者。";
+  if (text.includes("住了下来，先去伐木。可在人口册换岗。"))
+    return "人口 +1，新增伐木劳力 1 人。";
+  return text
+    .replace(/^\S{1,4} · (休息|伐木|采石|汲水|务农|研习)。$/, "调整分工 · $1。")
+    .replace(/^(避难所[ⅡⅢ] · .+建成。)人口上限.*$/, "$1住房已扩建。");
+}
 export function parseSave(text: string): Envelope {
   if (text.length > 1_000_000) throw new Error("存档过大");
   const data: unknown = JSON.parse(text);
@@ -51,7 +63,23 @@ export function parseSave(text: string): Envelope {
   if (s.junk === undefined) s.junk = {};
   if (s.quests === undefined) s.quests = {};
   if (s.campaign === undefined) s.campaign = createCampaign();
-  if (s.residents === undefined) s.residents = {};
+  // Legacy saves stored one job per resident. Count jobs once and discard the
+  // old keys. Idle residents contribute to population without taking a post.
+  const hasRoster = s.town === undefined && s.residents !== undefined;
+  if (s.town === undefined) {
+    const migrated = emptyTown();
+    if (s.residents !== undefined) {
+      if (!record(s.residents)) throw new Error("旧人口记录无效");
+      for (const id of Object.values(s.residents)) {
+        migrated.population++;
+        if (id === "rest") continue;
+        const job = JOBS.find((j) => j.id === id && id !== "housing");
+        if (!job) throw new Error("旧岗位无效");
+        migrated.jobs[job.id]++;
+      }
+    }
+    s.town = migrated;
+  }
   if (s.gathering === undefined) s.gathering = null;
   if (s.campCare === undefined) s.campCare = false;
   if (s.returnVisits === undefined) s.returnVisits = [];
@@ -268,9 +296,20 @@ export function parseSave(text: string): Envelope {
   )
     throw new Error("代理能力尚未解锁");
   const town = s as unknown as GameState;
-  if (!record(s.residents) || population(town) > beds(town) ||
-      !Object.entries(town.residents).every(([id, job]) =>
-        PEOPLE.some((p) => p.id === id && p.met(town)) && jobAvailable(town, job)) ||
+  const dataTown = s.town;
+  const whole = (n: unknown, max = Number.MAX_SAFE_INTEGER) =>
+    finite(n, 0, max) && Number.isSafeInteger(n);
+  if (!record(dataTown) || !record(dataTown.jobs) ||
+      typeof dataTown.automatic !== "boolean" ||
+      !whole(dataTown.population) || population(town) < 1 ||
+      !whole(dataTown.housing, Number.MAX_SAFE_INTEGER - 64) ||
+      !whole(dataTown.labor, 9) || !whole(dataTown.growthSeconds, INTERVAL-1) ||
+      (!town.buildings.cottages && (dataTown.housing || dataTown.labor)) ||
+      population(town) > beds(town) ||
+      Object.keys(dataTown.jobs).length !== JOBS.length ||
+      !JOBS.every(({id}) => whole(town.town.jobs[id], population(town)-1) &&
+        (!town.town.jobs[id] || jobAvailable(town,id))) ||
+      available(town) < 0 ||
       UPGRADES.some((b) => town.buildings[b.id] && !upgradeReady(town, b)))
     throw new Error("人口、岗位或升级条件无效");
   if (s.construction !== null) {
@@ -422,6 +461,10 @@ export function parseSave(text: string): Envelope {
   const clean = createGame();
   for (const key of Object.keys(clean) as (keyof GameState)[])
     Object.assign(clean, { [key]: s[key] });
+  if (hasRoster) {
+    for (const entry of clean.logs) entry.text = populationNote(entry.text);
+    clean.meta.journal = clean.meta.journal.map(populationNote);
+  }
   return { version: 1, savedAt: data.savedAt, state: clean };
 }
 export function serializeSave(state: GameState, now = Date.now()): string {

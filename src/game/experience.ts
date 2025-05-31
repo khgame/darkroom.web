@@ -104,7 +104,7 @@ export function possibilities(s: GameState): Possibility[] {
     ),
     entry(
       "town", "人口与分工", "生活", "shelter",
-      "为来客安排住处和岗位。人口增长后，升级住宅与生产设施。",
+      "有空房、火光和饭水，人口就会增长。按工种分配劳力，发展生产和住宅。",
       "camp", "town", [fire, building("shelter")],
     ),
     entry(
@@ -299,7 +299,7 @@ export function footsteps(s: GameState): Footstep[] {
       name: "有门可关",
       icon: "shelter",
       text: "给第一个夜晚留一处能躲雨的地方。",
-      reward: "招待来客、分配岗位、自动补给与夜间庇护",
+      reward: "人口增长、分配岗位、自动补给与夜间庇护",
       done: !!s.buildings.shelter,
       target: "build:shelter",
     },
