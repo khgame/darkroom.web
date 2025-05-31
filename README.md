@@ -1,72 +1,85 @@
-# 小黑屋
+<p align="center">
+  <a href="https://khgame.github.io/darkroom.web/"><img src="docs/images/cover.jpg" width="100%" alt="小黑屋 · Darkroom — 点一堆火，等一个回音。点击开始游戏"></a>
+</p>
 
-一款单人的荒野生存与故事游戏。点燃篝火，建立能养活自己的营地，探索三处遗迹，再循着无线电回应，把失散的人接回火边。两章完整主线面向约一小时的体验；原创手绘树林、木屋与旧纸地图承载界面，可以随时暂停、保存和继续。
+<h3 align="center">
+  <a href="https://khgame.github.io/darkroom.web/">▶ 在线试玩</a>　·　<a href="docs/field-guide.md">荒野手册</a>　·　<a href="#本地运行">本地运行</a>　·　<a href="https://github.com/khgame/darkroom.web/issues">反馈问题</a>
+</h3>
 
-## 运行
+<p align="center">
+  单人叙事生存游戏　·　两章约一小时　·　简体中文　·　浏览器本地存档<br>
+  <sub>A survival story about getting everyone home. <a href="docs/playing-in-english.md">English quick start</a> · Game text in Chinese</sub>
+</p>
+
+## 去的时候，桥只要能过一个人
+
+两根绳子就够你过河了。无线电里，铃说苇叔的腿走不了太远。
+
+用 8 份木材、一些纤维和零件，就能架好索道。要是回营再砍 18 份木材，找齐铁锭和齿轮，就能搭一座让两个人并肩走的桥。
+
+回程时，桥边站着七个人。
+
+[![第二章「涨水桥头」实机画面，木桥和索道需要的材料、工期和风险各不相同](docs/images/trail.jpg)](docs/images/trail.jpg)
+
+## 从一间黑屋，到山那头的信号
+
+| [![营地实机画面，木屋前的篝火已经点亮，右侧可以采集和安排补给](docs/images/camp.jpg)](docs/images/camp.jpg) | [![远方实机画面，旧纸地图上标着林缘、河岸、失落旧镇等七处可探索地区](docs/images/explore.jpg)](docs/images/explore.jpg) |
+| :--- | :--- |
+| **留住火种**　用木石搭起避难所。集水器、菜园和伐木装置开始运转后，你才有余力离开营地。 | **走出林缘**　从七处地点带回知识和旧物。把失声的收音机拆成元件，给营地接上电。 |
+
+第一章要找回三枚印记，守住信标亮起的 90 秒。第二章有 28 段旅途和 3 个结局。走完主线，还可以回河岸、旧镇和观星台，看看当年遇到的人过得如何。
+
+## 第一个夜晚
+
+1. [打开游戏](https://khgame.github.io/darkroom.web/)，选 **在房间里醒来**。手边有 6 份木材，用 3 份点燃篝火。
+2. 收集 **12 木材和 6 石料**，点木屋建避难所。缺什么就点建设册里的材料，或选「按蓝图备料」。
+3. 再用 **16 木材和 8 石料** 搭工作台。去「远方」探索林缘，把带回的知识用在第一项研究上。
+
+迷路时点「翻开目标」。喜欢敲命令，可以按 <kbd>/</kbd> 输入 `采集木材` 或 `探索 林缘`。随时按 <kbd>Space</kbd> 暂停。
+
+**换设备前先导出存档。** 进度自动保存在当前浏览器。打开「设置与存档」导出 JSON，再到新设备导入。导入会替换目标设备上的营地与传承。[查看存档、命令与进阶玩法 →](docs/field-guide.md)
+
+## 本地运行
+
+需要 Git 和 Node.js 24。游戏逻辑在浏览器内运行，无需后端或账号。
 
 ```sh
-npm install
+git clone https://github.com/khgame/darkroom.web.git
+cd darkroom.web
+npx --yes pnpm@10.28.2 install --frozen-lockfile
 npm run dev
 ```
 
-打开 http://localhost:6888 。已有依赖时无需重复安装。
-
-Cloudflare 发布：先完成 `npx --yes wrangler@4.147.0 login`，再运行 `npm run deploy:cloudflare`。发布配置、存档迁移和移动端范围见[发布说明](docs/cloudflare.md)。
+打开 [localhost:6888](http://localhost:6888/)。验证改动时运行以下命令，最后一步需要本机已安装 Google Chrome。
 
 ```sh
-npm run build          # TypeScript 检查与生产构建
-npm run lint           # 源代码静态检查
-npm test               # 游戏规则、存档与完整路线测试（Node.js 24）
-npm run test:simulation # 不同世界的主线通关时间与里程碑
-node scripts/rpg-playthrough.mjs # 12个世界的拾荒、电学与三条故事完整路线
-npm run test:hour       # 12个世界的两章救援路线，使用真实资源和生产
-npm run test:return     # 六种回访结果的自然资源路线
-npm run test:return -- --arranged # 12个世界的批次安排与原路线对比
+npm run lint
+npm test
+npm run build
+npm run test:site
 ```
 
-## 怎么玩
+[GitHub Pages 工作流](.github/workflows/pages.yml) 在 `main` 更新后构建游戏，检查点火、采集、存档恢复和场景加载，再发布到项目子路径。[复现发布检查](docs/testing/README.md) · [部署到 Cloudflare](docs/cloudflare.md)
 
-- 人物有7点初始SPECIAL属性，可以逐点分配或选择拾荒者、工程师、交涉者。探索、研究、建设和故事获得经验，升级追加属性点。
-- 初始行囊有木材、食物和清水。先用3份木材点火，再采集石料，搭起避难所与工作台。
-- 地图标牌直接显示建设材料与缺口。建设册里可点击材料进入来源、按蓝图准备多种可采材料，齐料后确认开工；备料保留原来的采集间隔与消耗，随时可停止。
-- 远征林缘、河岸获得知识。研究引水、农业和伐木，让营地在你探索时继续生产。
-- 食物恢复饱食，清水恢复饮水；低于15时生命开始流失。火光保护夜间理智，休息和守夜灯可以恢复状态。
-- 工作台建成后可以安排一批采集，到库存目标即停，沿用单次采集的冷却与消耗。旅途选项可直接安排所缺材料；一次只安排一种资源。避难所提供可关闭的补给照料：饱食或饮水低于55时使用已有补给，保留各8份储备。旧存档默认关闭。
-- 研究旧物拆解后可以搜索废墟。铁盒、工装、收音机和座钟有不同的拆解产物与负重；拆解台自动处理普通旧物，珍贵物件由你决定。
-- 旧世电学解锁发电机和信号室。电力、元件和零件连接新的制作路线；河岸、旧镇和聚落故事的不同选择会改变生产和结局笔记。
-- 旧世电学与自动调节之后可研究「营地代理」。信号室提供策略推演：用3电力、2知识和18秒测试备料速度、补给与生命，采用改进后继续寻找下一轮改进。材料与推演分成两页，关键操作固定在底部。详见[建设与代理设计](docs/intelligence-design.md)。
-- 旧镇、观星台、裂隙各有一枚印记。准备好资源建成信标，再守住90秒的仪式。
-- 第一章归途完成后选择“跟随回应”。第二章沿信标小径、涨水桥头、黑松林、旧水电站与雪脊，完成28段准备、修复、救援和护送。材料不足会显示缺口、来源及研究入口；途中仍可回营采集和补给。
-- 木桥与索道改变回程物资和风险；防风外套改变雪脊伤害；电站分流改变后续供电与补给。苇的旧账、供电与最终承诺共同决定第二章的三个结尾。
-- 第二章结束后继续探索，再实际回访河岸、旧镇与观星台，开启三条后日谈。文本接续你先前的选择；六种互斥结果分别改变产水、河岸拾荒、知识生产、发电耗柴、远征理智损失或耗时。
-- 每次重开会生成不同的地形资源偏好、天气与事件。笔记和购买的命运传承保留，营地和本轮科技重新开始。
+## 参与制作
 
-游戏固定在一屏内：营地插画、状态栏、库存和底部导航保持位置。点木屋打开建设册，点工作台翻配方；建筑、科技、人物、故事和笔记按条目翻页。地图直接选择地点与行动，「翻开目标」打开对应条目；册页使用「前页／后页」翻阅，内部入口以动作文字说明。补给和休息常驻状态栏，完整行囊由库存按钮打开。长故事和较小屏幕的详细说明在独立窗口或册页内阅读，页面本身无需上下滚动。
+想改一个选择，可以从[涨水桥头的剧情](src/game/campaign.ts)入手。试着改变木桥的用料，再沿着 `homeward` 看它怎样影响回程。提交玩法改动时，请在 [tests](tests) 里补一条能体现差异的测试。
 
-「成长册」显示九段成长足迹与61项解锁条件，条件可以直接带到相应入口。工作台建成后开放研究，信标回应后开放第二章。新能力出现时会给出可点击回执。行动冷却使用墨线、沙漏与剩余秒数；暂停和事件会一起冻结，减少动态效果设置保留静态进度。建设、配方与故事手册在阅读时停表，关闭后恢复它们创建的暂停；玩家原有的手动暂停会保留。
+| 想了解什么 | 从哪里读起 |
+| --- | --- |
+| 一秒钟里，营地发生了什么 | [规则引擎](src/game/engine.ts) · [计时与暂停](src/game/runtime.ts) · [状态与界面](src/ARCHITECTURE.md) |
+| 怎样增加建筑、旧物或故事 | [资源与科技](src/game/content.ts) · [人物和旧物](src/game/rpg-content.ts) · [旧地回访](src/game/return-stories.ts) |
+| 一张插画怎样变成可操作的场景 | [营地组件](src/ui/Camp.tsx) · [木刻美术设定](docs/art-direction.md) · [插画来源](public/art/README.md) |
 
-按 `/` 或 Cmd/Ctrl+K 打开命令；Space暂停/继续（按钮保留标准键盘激活）。按钮和命令共用规则。支持 `fire`、`eat`、`drink`、`rest`、`gather 木材`、`采集木材`、`备料 木材 30`、`照料 开`、`照料 关`、`停止采集`、`build 避难所`、`research 石制工具`、`explore 林缘`、`scavenge 河岸`、`craft gear`、`trail bridge rope`、`旅途 选择一座怎样的桥`、`quest bridge-watch keepers`、`pause`、`resume`。旅途菜单和命令只允许当前可执行的段落。输入 `help` 查看帮助，上下方向键浏览命令历史。
+<details>
+<summary>设计手记与内容规划</summary>
 
-## 当前内容
+- [从半小时原型](docs/playable-mvp.md)到[两章故事](docs/hour-design.md)，以及[营地安排与旧地回访](docs/return-design.md)
+- [一屏布局](docs/stage-design.md)、[配色与交互](docs/modern-interface.md)、[成长反馈](docs/experience-design.md)与[操作约定](docs/optimization-design.md)
+- [建设与营地代理](docs/intelligence-design.md)和[后续战役设想](game_design/00_core/campaign.md)。长篇战役仍在规划中。
 
-15类资源、13种建筑、18项科技、5张配方、6类具体旧物、7个可重复远征地点、21段地点发现、3条支线共9种互斥结果、4类可选择事件。另有第二章5组任务地点、28段连续故事、人物能力替代解法和3个收束结尾；通关后增加3条旧地回访，共6种互斥结果。任务地点属于主线旅途，尚不是新增的自由远征地图。死亡、重开、命运传承和原归途结局保留；科技逐步解锁设施与地点，生产可手动开关，缺料和储存上限会限制产出。
+</details>
 
-存档自动写入当前浏览器的本地存储，运行中每5秒节流保存；暂停和离开页面时立即保存，无变化不重复写入。设置中可手动保存、导出与导入JSON。离线最多结算5分钟；重新打开后暂停等待玩家继续。无法读取的原始存档会另行备份，导入失败不会替换正在玩的进度。
+碰到问题，欢迎[提交 Issue](https://github.com/khgame/darkroom.web/issues/new)，写下设备与浏览器、当时的目标、操作步骤和实际结果。讨论剧情时请在标题标明剧透，截图记得遮住私人信息。
 
-## 实现与验证
-
-React + TypeScript + Redux Toolkit + Vite。全部游戏状态只有一个所有者，规则与界面分离。内容数值集中在类型化的 [content.ts](src/game/content.ts)，SPECIAL、旧物与支线集中在 [rpg-content.ts](src/game/rpg-content.ts)，第二章内容与前后选择后果集中在 [campaign.ts](src/game/campaign.ts)。当前使用四张本地WebP：新木刻营地、透明人物立绘、旧纸地图和旅途树林；火光由状态驱动。中文、按钮、分页索引与原生弹窗保持DOM语义。[美术来源](public/art/README.md)。原有CSV/TOML设计资料仍保留在 `public/data/config`，当前运行时不再加载它们。
-
-- [测试与试玩](docs/testing/README.md)
-- [当前架构](src/ARCHITECTURE.md)
-- [荒野木刻手记：美术设定与交互约定](docs/art-direction.md)
-- [现代化界面：配色、层次与当前验收状态](docs/modern-interface.md)
-- [30分钟版本范围与设计取舍](docs/playable-mvp.md)
-- [这轮设计与交互约定](docs/optimization-design.md)
-- [一小时主线与手绘界面设计](docs/hour-design.md)
-- [营地安排与旧地回访设计](docs/return-design.md)
-- [一屏界面、美术与交互设计](docs/stage-design.md)
-- [成长解锁与行动反馈设计](docs/experience-design.md)
-- [长篇战役内容目标，尚未实现](game_design/00_core/campaign.md)
-
-这是浏览器本地的单人两章版本。“8小时主线＋一周以上开放世界”仍是后续内容目标，当前尚未达到；时长以实际路径与试玩记录验收。
+本仓库暂未指定开源许可证。代码与美术的使用授权请先联系维护者确认。
