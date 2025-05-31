@@ -29,4 +29,4 @@ UI主题由[src/interface.css](../src/interface.css)集中管理，替换之前�
 
 原始截图、时钟轨迹和普通试玩存档保留在仓库外，避免将开发过程元数据放入版本历史。可复现检查见[测试说明](testing/README.md)。历史验收记录不是持续集成结果；发布前应重新运行规则、静态检查和构建。
 
-Cloudflare配置可进行发布预检，实际发布需要有效账号授权。项目尚未提供已验证的公网访问地址，部署步骤见[发布说明](cloudflare.md)。
+[在线试玩](https://khgame.github.io/darkroom.web/)由 GitHub Pages 托管。[发布前检查](testing/README.md)包含项目子路径和触摸模拟。独立部署可参考 [Cloudflare 发布说明](cloudflare.md)。

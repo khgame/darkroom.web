@@ -2,6 +2,24 @@
 
 规则测试运行 `npm test`，静态检查运行 `npm run lint`，生产检查运行 `npm run build`。Node.js需要支持原生TypeScript语法。
 
+## 验证试玩页面
+
+使用 Node.js 24 和已安装的 Google Chrome。在仓库根目录运行工作流使用的安装和检查命令。
+
+```sh
+npx --yes pnpm@10.28.2 install --frozen-lockfile
+npm run lint
+npm test
+npm run build -- --base=/darkroom.web/
+npm run test:site -- /darkroom.web/
+```
+
+最后一步用 Vite 临时托管刚构建的 `dist`，在 1280×800 的桌面和 390×844、320×568 的触摸模拟视口分别开新档。依次检查开场插画、点火、采集、暂停、刷新恢复、地图、人物立绘和继续游戏。脚本还会检查资源请求是否越过部署目录。
+
+- 验证站点根目录时，先运行 `npm run build`，再执行 `npm run test:site`。
+- 核对已发布版本时，运行 `npm run test:site -- https://khgame.github.io/darkroom.web/`。每种尺寸都使用独立的浏览器环境，关闭后丢弃试玩进度。
+- [发布工作流](../../.github/workflows/pages.yml)从仓库名推导子路径。构建任务只读代码，只有主分支的部署任务可发布通过检查的产物。
+
 ## 规则与完整路线
 
 - 游戏与角色测试覆盖资源扣除、冷却、暂停、成长、拾荒、互斥选择和存档读取。
@@ -9,6 +27,8 @@
 - 建设与代理测试覆盖材料缺口、自动备料、候选比较和采用策略。
 - 运行时测试覆盖真实计时、停止条件、保存节流和页面退出。
 - `npm run test:simulation`、`npm run test:hour`和`npm run test:return`验证自然资源路线可达；模拟不会证明实际玩家的体验时长。
+- `node scripts/rpg-playthrough.mjs` 检查拾荒、电学与三条支线。
+- `npm run test:return -- --arranged` 对比批次采集和原路线的资源与用时。
 
 ## 浏览器检查
 
