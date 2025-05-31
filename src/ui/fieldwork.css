@@ -1,0 +1,111 @@
+.survey,
+.survey-done,
+.guest-plan,
+.guest-record {
+  margin-block: 10px;
+  line-height: 1.65;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.survey,
+.guest-plan {
+  padding: 9px 12px;
+  border-block: 1px solid #ae915467;
+  background: #bd985612;
+}
+.survey summary {
+  cursor: pointer;
+  padding: 4px 0;
+  font-weight: 600;
+}
+.survey[open] summary {
+  padding-bottom: 8px;
+}
+.survey p,
+.guest-plan p {
+  margin: 4px 0 8px;
+  font-size: inherit;
+  line-height: 1.65;
+  color: inherit;
+}
+.survey label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  padding-block: 5px;
+}
+.survey input {
+  accent-color: #bd8646;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.survey-modes,
+.guest-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.stage-shell .guest-options button,
+.stage-shell .survey-modes button {
+  flex: 1 1 auto;
+  font-size: 13px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  line-height: 1.5;
+  background: #88888820;
+  color: inherit;
+  border: 1px solid #a4978044;
+  min-height: 40px;
+}
+.stage-shell .guest-options button[aria-pressed="true"],
+.stage-shell .survey-modes button[aria-pressed="true"] {
+  color: #221908;
+  background: #f4bd75;
+  border-color: #e6af68;
+}
+.stage-shell .guest-options button:disabled {
+  opacity: 0.68;
+}
+.stage-shell .guest-options button:disabled .action-reason {
+  display: block;
+  position: static;
+  clip-path: none;
+  clip: auto;
+  white-space: normal;
+  width: auto;
+  height: auto;
+  font-size: 11px;
+  color: inherit;
+}
+.stage-shell .survey .action-button {
+  width: 100%;
+  font-size: 13px;
+  min-height: 42px;
+  border-radius: 5px;
+  margin-top: 4px;
+  padding: 7px 10px;
+}
+.guest-record,
+.survey-done {
+  padding: 7px 10px;
+  background: #588e831c;
+  border-left: 2px solid #629489;
+}
+.stage-shell.large-text :is(.survey, .guest-record, .survey-done, .guest-plan) {
+  font-size: 15px;
+}
+.stage-shell .guest-options .action-button:disabled {
+  opacity: 1;
+  color: #c6c5bb;
+  box-shadow: none;
+}
+.stage-shell .town .guest-options .action-button:disabled {
+  color: #67432d;
+}
+.stage-shell .guest-options .action-button:disabled .action-reason {
+  color: inherit !important;
+  font-size: 12px;
+}

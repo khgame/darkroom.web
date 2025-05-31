@@ -43,14 +43,14 @@ export function Character() {
             aria-pressed={selected === x.id}
             onClick={() => setSelected(x.id)}
           >
-            <span>{x.letter}</span>
+            <span className="stat-name">{x.name}</span>
             <small>{c.attributes[x.id]}</small>
           </button>
         ))}
       </div>
       <article className="special-leaf">
         <div className="attribute-portrait" aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}art/survivor-woodcut-v1.webp`} alt="" width="480" height="720" />
+          <img src={`${import.meta.env.BASE_URL}art/scribe.webp`} alt="" width="480" height="720" />
         </div>
         <div>
           <p className="eyebrow attribute-caption"><InkIcon id={a.id} /> SPECIAL / {a.letter}</p>

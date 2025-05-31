@@ -1,3 +1,7 @@
+import { valley } from "./valley.ts";
+import { townName } from "../game/settlement.ts";
+import { Rescue } from "./Rescue.tsx";
+import { signalTested } from "../game/campaign.ts";
 import { clock } from "./format.ts";
 import { useEffect, useState } from "react";
 import { INCIDENTS, PERKS, WORLDS } from "../game/content.ts";
@@ -232,7 +236,7 @@ export function Ending({
   follow,
 }: {
   reset: () => void;
-  follow: (tab: string) => void;
+  follow: (tab: string, action?: string) => void;
 }) {
   const [reading, setReading] = useState(false);
   const dispatch = useDispatchGame();
@@ -241,11 +245,19 @@ export function Ending({
   const tech = useGame((s) => s.technologies.length);
   const discovered = useGame((s) => Object.keys(s.discoveries).length);
   const quests = useGame((s) => s.quests);
+  const town = useGame(townName);
   const completed = useGame((s) => s.campaign.completedAt !== null);
   const choices = useGame((s) => s.campaign.choices);
   const ending = useGame((s) => s.ending);
   return (
     <section className={`ending-panel ${status}`} role="status">
+      <img alt="" className="end-scene" src={`${import.meta.env.BASE_URL}art/${
+        status === "dead" ? "valley-empty"
+          : !completed ? "trail-signal"
+          : ending === "下一盏灯" ? "trail-snow"
+          : ending === "共同的火" ? "trail-power" : "valley-" + valley[town]
+      }.webp`} />
+      <div className="end-page">
       <p className="eyebrow">
         {status === "won"
           ? completed
@@ -271,6 +283,12 @@ export function Ending({
             : "沙沙声里，有个女孩说：我是铃。别来接光，来接人。先前的归途，把你带到了另一个人的求救。第二章还在前方。"
           : "失败不会带走你的笔记。补给、理智和远征的准备，都可以在下一次改变。"}
       </p>
+      {status === "won" && completed && <Rescue />}
+      {status === "won" && completed && signalTested(choices.call) &&
+        <button className="lake-page" onClick={() => {
+          dispatch(perform({ type: "continue" }));
+          follow("journal", "signal");
+        }}>留下，翻开湖边那一页 →</button>}
       <button className="ending-notes" onClick={() => setReading(true)}>
         翻看这轮留下的故事与传承
       </button>
@@ -328,6 +346,7 @@ export function Ending({
           带着笔记重新开始
         </button>
       </div>
+      </div>
     </section>
   );
 }
@@ -337,24 +356,14 @@ export function Intro({ character }: { character: () => void }) {
   const points = useGame((s) => s.character.points);
   const [legacy, setLegacy] = useState(false);
   return (
-    <main className="intro intro-expedition">
+    <main className="intro valley-cover">
       <div className="intro-text">
-        <span className="eyebrow">野外记录 / 第一页</span>
-        <h1>
-          黑暗中，
-          <br />
-          先留住
-          <br />
-          <em>一束光。</em>
-        </h1>
+        <span className="eyebrow">荒野生存手记 / {runs ? `第 ${runs + 1} 轮` : "第一夜"}</span>
+        <h1>小黑屋</h1>
         <p className="intro-copy">
-          你在一间陌生的房间醒来。
-          <br />
-          荒野里有旧物、失落的声音，
-          <br />
-          和一些仍在等待回应的人。
+          {runs ? "窗外还是那片山谷。桌上多了一本手记。" : "山那边，有人比你先点了灯。"}
         </p>
-        <div className="button-row">
+        <div className="cover-actions">
           <button
             className="primary-button"
             data-action="start"
@@ -362,25 +371,20 @@ export function Intro({ character }: { character: () => void }) {
           >
             在房间里醒来 <span>→</span>
           </button>
-          <button className="text-button" onClick={character}>
-            人物档案 <span>{points}点待分配</span>
+          <button className="text-button" onClick={character} aria-haspopup="dialog">
+            人物档案 <span>{points ? `${points} 点待分配` : "查看"}</span>
           </button>
+          {runs > 0 && (
+            <button className="intro-legacy" onClick={() => setLegacy(true)} aria-haspopup="dialog">
+              翻看传承
+            </button>
+          )}
         </div>
-        <p className="intro-note">
-          收集 · 拆解 · 建设 · 探索 · 作出选择
-          <br />
-          两章主线约一小时，可随时暂停。进度留在当前浏览器。
-        </p>
       </div>
-      <div className="intro-visual woodland-intro" aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}art/camp-woodcut-v3.webp`} alt="" fetchPriority="high" />
-        <span className="intro-caption">火边，终究会有人。</span>
+      <div className="intro-visual" aria-hidden="true">
+        <img src={`${import.meta.env.BASE_URL}art/valley-empty.webp`} alt="" fetchPriority="high" />
       </div>
-      {runs > 0 && (
-        <button className="intro-legacy" onClick={() => setLegacy(true)}>
-          翻看留下的传承
-        </button>
-      )}
+      <p className="intro-note">可随时暂停 · 进度保存在当前浏览器</p>
       {legacy && (
         <Dialog title="留下来的东西" close={() => setLegacy(false)}>
           <Inheritance />

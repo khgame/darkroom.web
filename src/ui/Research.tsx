@@ -1,114 +1,195 @@
 import { useEffect, useState } from "react";
 import { RESOURCE_NAMES, TECHNOLOGIES, requirementsMet } from "../game/content.ts";
 import { rank } from "../game/character.ts";
+import { possibilities } from "../game/experience.ts";
+import type { Resource, Technology } from "../game/model.ts";
 import { useGame } from "../store/hooks.ts";
 import { ActionButton, Costs } from "./primitives.tsx";
-import { Folio, type FocusRequest } from "./Folio.tsx";
+import type { FocusRequest } from "./Folio.tsx";
 import { InkIcon } from "./InkIcon.tsx";
 import { FieldSketch } from "./FieldSketch.tsx";
-import type { Resource, Technology } from "../game/model.ts";
 import { resourceDestination } from "./material-route.ts";
-import { possibilities } from "../game/experience.ts";
+import "./Research.css";
+
 type Follow = (tab: string, action?: string) => void;
-const SKETCH: Record<string, string> = { tools: "tools", harvesting: "food", waterworks: "collector", agriculture: "garden", logging: "woodcutter", cartography: "perception", masonry: "stone", smelting: "kiln", gears: "gear", medicine: "herb", wards: "ward", optics: "crystal", resonance: "beacon", salvage: "recycler", electronics: "radio", automation: "generator", agents: "intelligence" };
-function TechnologyCard({ t, follow }: { t: Technology; follow: Follow }) {
-  const known = useGame((s) => s.technologies.includes(t.id));
-  const committed = useGame((s) => s.task?.kind === "research" && s.task.id === t.id);
-  const prerequisites = useGame((s) => (t.requires || []).filter((id) => !s.technologies.includes(id)).join("|"));
-  const tech = useGame((s) => s.technologies);
-  const junk = useGame((s) => s.junk);
-  const discoveries = useGame((s) => s.discoveries);
-  const missing = JSON.parse(useGame((s) => JSON.stringify(Object.entries(t.cost).filter(([id, n]) => s.resources[id as Resource] < n! - .000001).map(([id, n]) => ({ id, amount: Math.ceil(n! - s.resources[id as Resource]) }))))) as { id: Resource; amount: number }[];
-  const options = JSON.parse(useGame((s) => JSON.stringify(known ? possibilities(s)
+
+const SKETCH: Record<string, string> = {
+  tools: "tools", harvesting: "food", waterworks: "collector", agriculture: "garden",
+  logging: "woodcutter", cartography: "book", masonry: "stone", smelting: "kiln",
+  gears: "gear", medicine: "bottle", wards: "ward", astronomy: "crystal",
+  resonance: "beacon", salvage: "recycler", automation: "generator",
+  agents: "radio", forbidden: "book",
+};
+
+// The longest prerequisite chain determines the row. Shared ancestors count once.
+const byId = new Map(TECHNOLOGIES.map((t) => [t.id, t]));
+const prerequisites = (t: Technology) => (t.requires || []).map((id) => byId.get(id)!);
+function tier(t: Technology): number {
+  return 1 + Math.max(0, ...prerequisites(t).map(tier));
+}
+const levels = Array.from({ length: Math.max(...TECHNOLOGIES.map(tier)) }, (_, i) =>
+  TECHNOLOGIES.filter((t) => tier(t) === i + 1),
+);
+function ancestry(t: Technology, path = new Set<string>()) {
+  if (!path.has(t.id)) {
+    path.add(t.id);
+    prerequisites(t).forEach((p) => ancestry(p, path));
+  }
+  return path;
+}
+
+function TechnologyCard({
+  t, follow, pathSize,
+}: {
+  t: Technology;
+  follow: Follow;
+  pathSize: number;
+}) {
+  const s = useGame((s) => s);
+  const known = s.technologies.includes(t.id);
+  const committed = s.task?.kind === "research" && s.task.id === t.id;
+  const ready = requirementsMet(s.technologies, t.requires);
+  const seconds = Math.ceil(t.seconds * (1 - rank(s, "intelligence") * 0.03));
+  const missing = (Object.keys(t.cost) as Resource[]).filter((id) =>
+    s.resources[id] < t.cost[id]! - 0.000001,
+  );
+  const options = known ? possibilities(s)
     .filter((p) => p.unlocked && !p.completed && p.needs.some((n) => n.action === `research:${t.id}`))
-    .map(({ name, icon, tab, action }) => ({ name, icon, tab, action })).slice(0, 4) : []))) as { name: string; icon: string; tab: string; action: string }[];
+    .slice(0, 4) : [];
+  const successors = TECHNOLOGIES.filter((x) => x.requires?.includes(t.id));
+  const jump = (id: string) => follow("research", `research:${id}`);
+
   return (
-    <article
-      className={`definition technology-leaf ${known ? "known" : ""}`}
-      data-definition={`research:${t.id}`}
-      tabIndex={-1}
-    >
-      <div className="folio-sketch" aria-hidden="true">
-        <FieldSketch id={SKETCH[t.id] || "book"} />
-      </div>
-      <p className="eyebrow">{known ? "已经掌握" : "尚未写完的一页"}</p>
-      <h3>{t.name}</h3>
+    <article className="craft-leaf" data-definition={`research:${t.id}`} tabIndex={-1}>
+      {t.id === "electronics" && (
+        <img className="craft-radio" src={`${import.meta.env.BASE_URL}art/receiver.webp`} alt="旧世电台" />
+      )}
+      <header>
+        <div>
+          <small className="desk-kicker">
+            {known ? "已掌握" : committed ? "研究中" : "研究"} / 含本项共 {pathSize} 项
+          </small>
+          <h2>{t.name}</h2>
+        </div>
+        {t.id !== "electronics" && <FieldSketch id={SKETCH[t.id]} />}
+      </header>
       <p>{t.description}</p>
-      <p className="effect">{t.unlock}</p>
-      {!known && <Costs cost={t.cost} paid={committed} />}
-      {!known && !committed && <div className="research-route">
-        {prerequisites ? prerequisites.split("|").map((id) => <button key={id} onClick={() => follow("research", `research:${id}`)}>先掌握{TECHNOLOGIES.find((x) => x.id === id)!.name}</button>)
-          : missing.length ? missing.map((m) => <button key={m.id} onClick={() => follow(...resourceDestination({ technologies: tech, junk, discoveries }, m.id))}><InkIcon id={m.id} /><span>准备{RESOURCE_NAMES[m.id]}</span><small>还缺{m.amount}</small></button>) : <span className="research-ready">材料已齐，可以开始研究。</span>}
-      </div>}
-      {known && <p className="learned-stamp">✓ 已成为你的手艺</p>}
-      {known && options.length > 0 && <div className="research-unlocks" aria-label="这门手艺带来的新行动">
-        <p className="eyebrow">现在可以做</p>
-        {options.map((p) => <button key={p.action} onClick={() => follow(p.tab, p.action)}><InkIcon id={p.icon} /><span>{p.name}</span></button>)}
-      </div>}
-      <p className="panel-footnote">
-        前置：
-        {t.requires
-          ?.map((id) => TECHNOLOGIES.find((x) => x.id === id)?.name)
-          .join(" + ") || "工作台"}
-      </p>
+      <p className="craft-effect">{t.unlock}</p>
+      {t.requires?.length ? (
+        <div className="craft-links" aria-label="直接前置">
+          <small>直接前置</small>
+          {prerequisites(t).map((p) => (
+            <button key={p.id} data-prerequisite={p.id} onClick={() => jump(p.id)}>
+              {s.technologies.includes(p.id) ? "✓ " : "先掌握"}{p.name}
+            </button>
+          ))}
+        </div>
+      ) : <small>起点 · {s.buildings.workbench ? "已有工作台" : "需工作台"}</small>}
+      {!known && (
+        <>
+          <div className="craft-input">
+            <small>{committed ? "已投入" : "研究消耗"} · {seconds} 秒</small>
+            <Costs cost={t.cost} paid={committed} />
+          </div>
+          {!s.buildings.workbench ? (
+            <button className="craft-prepare" onClick={() => follow("camp", "build:workbench")}>
+              回营地搭建工作台 →
+            </button>
+          ) : ready && !committed && (
+            missing.length ? (
+              <div className="craft-links" aria-label="寻找缺少的材料">
+                {missing.map((id) => (
+                  <button key={id} onClick={() => follow(...resourceDestination(s, id))}>
+                    <InkIcon id={id} /> 准备{RESOURCE_NAMES[id]} →
+                  </button>
+                ))}
+              </div>
+            ) : <small>材料已齐</small>
+          )}
+          <ActionButton action={{ type: "research", id: t.id }}>
+            研究{t.name} · {seconds}秒
+          </ActionButton>
+        </>
+      )}
+      {known && options.length > 0 && (
+        <div className="craft-links" aria-label="这门手艺带来的新行动">
+          <small>现在可以做</small>
+          {options.map((p) => (
+            <button key={p.action} onClick={() => follow(p.tab, p.action)}>
+              <InkIcon id={p.icon} /> {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {known && successors.length > 0 && (
+        <div className="craft-links">
+          <small>后续研究</small>
+          {successors.map((p) => (
+            <button key={p.id} onClick={() => jump(p.id)}>
+              {s.technologies.includes(p.id) && "✓ "}{p.name}
+            </button>
+          ))}
+        </div>
+      )}
     </article>
   );
 }
+
 export function Research({ focusRequest, follow }: { focusRequest: FocusRequest; follow: Follow }) {
   const tech = useGame((s) => s.technologies);
-  const workbench = useGame((s) => !!s.buildings.workbench);
-  const reduction = useGame((s) => 1 - rank(s, "intelligence") * 0.03);
-  const [selected, setSelected] = useState("");
-  const [all, setAll] = useState(false);
+  const inProgress = useGame((s) => s.task?.kind === "research" ? s.task.id : "");
+  const [selected, setSelected] = useState(() => inProgress || TECHNOLOGIES.find(
+    (t) => !tech.includes(t.id) && requirementsMet(tech, t.requires),
+  )?.id || levels[0][0].id);
+  const [detail, setDetail] = useState(!!inProgress);
   useEffect(() => {
     if (focusRequest.action.startsWith("research:")) {
       setSelected(focusRequest.action.slice(9));
-      setAll(true);
+      setDetail(true);
     }
   }, [focusRequest]);
-  const items = TECHNOLOGIES.filter(
-    (t) => all || t.id === selected || (!tech.includes(t.id) && requirementsMet(tech, t.requires)),
-  );
-  const current = items.find((t) => t.id === selected) || items[0];
+  const current = byId.get(selected) || levels[0][0];
+  const path = ancestry(current);
+
   return (
-    <Folio
-      title="手艺册"
-      eyebrow={`营地的知识 · 已掌握 ${tech.length}/${TECHNOLOGIES.length}`}
-      items={items}
-      selected={current?.id}
-      select={setSelected}
-      actions={
-        current && !tech.includes(current.id) ? (
-          <ActionButton action={{ type: "research", id: current.id }} after={() => setSelected(current.id)}>
-            研究{current.name} · {Math.ceil(current.seconds * reduction)}秒
-          </ActionButton>
-        ) : undefined
-      }
-      tools={
-        <button
-          className="text-button"
-          aria-pressed={all}
-          onClick={() => {
-            setAll(!all);
-            setSelected("");
-          }}
-        >
-          {all ? "待研究" : "全部科技"}
-        </button>
-      }
-    >
-      {!workbench && (
-        <p className="warning-text">
-          先回营地搭起工作台。林缘与河岸能带回知识。
-        </p>
-      )}
-      {current ? (
-        <TechnologyCard t={current} follow={follow} />
-      ) : (
-        <p className="empty-note">
-          这一页的知识，都已成为你的手艺。可以在「全部科技」翻阅。
-        </p>
-      )}
-    </Folio>
+    <section className="field-desk craft-desk" aria-label="研究" data-reading={detail || undefined}>
+      <div className="craft-tree" aria-label="全部科技">
+        <header>
+          <h1>手艺谱</h1>
+          <span>已掌握 {tech.length} / {TECHNOLOGIES.length}</span>
+        </header>
+        <p><b>琥珀色</b> 为所选项及前置 · <span>✓ 已掌握</span> · <i>◇ 前置已齐</i></p>
+        {levels.map((row, i) => (
+          <div className="craft-tier" key={i} role="group" aria-label={`第 ${i + 1} 层`}>
+            <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <div>
+              {row.map((t) => {
+                const known = tech.includes(t.id);
+                const ready = requirementsMet(tech, t.requires);
+                const busy = inProgress === t.id;
+                const state = known ? "已掌握" : busy ? "研究中" : ready ? "前置已齐" : "缺少前置";
+                return (
+                  <button
+                    key={t.id}
+                    data-technology={t.id}
+                    data-path={path.has(t.id) || undefined}
+                    data-known={known || undefined}
+                    aria-label={`${t.name}，${state}`}
+                    aria-pressed={current.id === t.id}
+                    onClick={() => { setSelected(t.id); setDetail(true); }}
+                  >
+                    {known ? "✓ " : busy ? "◷ " : ready ? "◇ " : ""}{t.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="craft-record" key={current.id}>
+        <button className="desk-back" onClick={() => setDetail(false)}>← 手艺谱 {tech.length} / {TECHNOLOGIES.length}</button>
+        <TechnologyCard t={current} follow={follow} pathSize={path.size} />
+      </div>
+    </section>
   );
 }

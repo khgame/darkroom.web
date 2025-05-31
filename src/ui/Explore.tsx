@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Folio, type FocusRequest } from "./Folio.tsx";
-import { BUILDINGS, ZONES, TECHNOLOGIES, formatCost } from "../game/content.ts";
+import { BUILDINGS, ZONES, TECHNOLOGIES, RESOURCE_NAMES, formatCost } from "../game/content.ts";
 import {
   canReach,
   expeditionRewards,
@@ -13,6 +13,7 @@ import {
   surveyed,
 } from "../game/exploration.ts";
 import {
+  CAPS,
   questAvailable,
   exploreSeconds,
   exploreRisk,
@@ -29,18 +30,20 @@ import {
 import { ReturnBoard } from "./ReturnBoard.tsx";
 import { useGame } from "../store/hooks.ts";
 import { ActionButton, Costs, Dialog } from "./primitives.tsx";
-import type { Zone } from "../game/model.ts";
+import { packCapacity, packWeight } from "../game/character.ts";
+import { Survey } from "./Survey.tsx";
+import type { Resource, Zone } from "../game/model.ts";
+// Anchor positions are percentages of the full 3:2 plate, including its margins.
 const PLACES: Record<string, [number, number]> = {
-  camp: [89, 295],
-  forest: [88, 96],
-  river: [201, 191],
-  quarry: [254, 62],
-  ruins: [365, 164],
-  marsh: [380, 302],
-  observatory: [472, 62],
-  rift: [605, 268],
+  camp: [12, 83],
+  forest: [14, 42],
+  river: [33, 70],
+  quarry: [33, 27],
+  ruins: [55, 53],
+  marsh: [54, 86],
+  observatory: [72, 20],
+  rift: [88, 64],
 };
-
 const DISTANT: Record<string, string> = {
   quarry: "山腰的车辙",
   ruins: "下游的断墙",
@@ -48,53 +51,37 @@ const DISTANT: Record<string, string> = {
   observatory: "山脊的高塔",
   rift: "东谷的裂口",
 };
-function road(z: Zone, continuing = false) {
-  const [x, y] = PLACES[z.via || "camp"];
-  const [endX, endY] = PLACES[z.id];
-  return (
-    (continuing ? "" : `M${x} ${y} `) +
-    `Q${(x + endX) / 2 - 16} ${(y + endY) / 2 + 20} ${endX} ${endY}`
-  );
-}
+const position = (id: string) => ({
+  left: `${PLACES[id][0]}%`,
+  top: `${PLACES[id][1]}%`,
+});
 
+function route(z: Zone): Zone[] {
+  return z.via ? [...route(place(z.via)), z] : [z];
+}
 function RouteLines({ destination }: { destination: Zone }) {
   const s = useGame((state) => state);
   const task = s.task;
-  const traveling =
-    task && (task.kind === "explore" || task.kind === "scavenge");
-  const path: Zone[] = [];
-  for (
-    let z: Zone | undefined = destination;
-    z;
-    z = z.via ? place(z.via) : undefined
-  )
-    path.unshift(z);
-  const visible = ZONES.filter((z) => routeStart(s, z) === z);
+  const traveling = task?.kind === "explore" || task?.kind === "scavenge";
+  const path = route(destination);
   const progress = traveling ? 1 - task.remaining / task.total : 0;
   const fraction = 1 - Math.abs(1 - 2 * progress);
-  const journey = path.map((node, i) => road(node, i > 0)).join(" ");
+  const journey = ["camp", ...path.map((z) => z.id)].map((id) => PLACES[id].join(",")).join(" ");
   return (
-    <svg
-      className="expedition-roads"
-      viewBox="0 0 720 390"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {visible
-        .filter((z) => !path.includes(z))
-        .map((z) => (
-          <path
-            key={z.id}
-            d={road(z)}
-            className={s.discoveries[z.id] ? "known-road" : "lead-road"}
-          />
-        ))}
-      <path className="route-outline" d={journey} />
-      <path className="route-focus" d={journey} />
+    <svg className="chart-roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {ZONES.filter((z) => routeStart(s, z) === z && !path.includes(z)).map((z) => (
+        <polyline
+          key={z.id}
+          points={`${PLACES[z.via || "camp"]} ${PLACES[z.id]}`}
+          className={s.discoveries[z.id] ? "known-road" : "lead-road"}
+        />
+      ))}
+      <polyline className="route-outline" points={journey} />
+      <polyline className="route-focus" points={journey} />
       {traveling && (
-        <path
+        <polyline
           className="route-traveled"
-          d={journey}
+          points={journey}
           pathLength="1"
           strokeDasharray={`${fraction} 1`}
         />
@@ -104,10 +91,28 @@ function RouteLines({ destination }: { destination: Zone }) {
 }
 
 type Follow = (tab: string, action?: string) => void;
+
+function Salvage({ zone: z, underway }: { zone: Zone; underway: boolean }) {
+  const s = useGame((state) => state);
+  const items = [...new Set(LOOT[z.id])].map((id) => JUNK.find((j) => j.id === id)?.name);
+  return (
+    <div className="search-stores">
+      <small>旧物线索 · 背包余量 {packCapacity(s) - packWeight(s)}</small>
+      <p>{items.join("、")}</p>
+      <p className="trip-risk">
+        {underway ? "已带上" : "消耗"}食物 1、清水 1 · 生命 −{searchDamage(s, z).toFixed(1)}
+      </p>
+      <div className="button-row">
+        <ActionButton action={{ type: "scavenge", id: z.id }}>
+          搜索旧物 · {searchSeconds(s)}秒
+        </ActionButton>
+      </div>
+    </div>
+  );
+}
+
 function Region({
-  zone: z,
-  follow,
-  select,
+  zone: z, follow, select,
 }: {
   zone: Zone;
   follow: Follow;
@@ -118,184 +123,125 @@ function Region({
   const start = routeStart(s, z);
   const unknown = start !== z;
   const tech = missingTech(s, z);
-  const gate = !s.lit
-    ? "先点燃篝火"
-    : unknown
-      ? `去${start.name}探路`
-      : tech
-        ? !s.buildings.workbench
-          ? "先建工作台"
-          : `研究${technologyName(tech)}`
-        : "";
   const task = s.task;
-  const committed =
-    task?.id === z.id && ["explore", "scavenge"].includes(task.kind);
+  const committed = task?.id === z.id && (task.kind === "explore" || task.kind === "scavenge");
   const searched = committed && task.kind === "scavenge";
   const familiar = surveyed(s, z);
-  const salvage = s.technologies.includes("salvage");
   const risk = exploreRisk(s, z.id);
-  const low = Math.round(risk.damage * 0.6),
-    high = Math.round(risk.damage);
-  const revisit =
-    s.campaign.step === TRAIL.length &&
-    RETURN_STORIES.some((q) => q.zone === z.id) &&
-    !s.returnVisits.includes(z.id);
-  const action = revisit
-    ? "回访"
-    : !visits
-      ? "探路"
-      : familiar
-        ? "补给"
-        : "勘察";
+  const low = +(risk.damage * 0.6).toFixed(1), high = +risk.damage.toFixed(1);
+  const rewards = expeditionRewards(s, z);
+  const overflow = (Object.keys(rewards) as Resource[]).filter((id) =>
+    s.resources[id] + rewards[id]! - (committed ? 0 : z.cost[id] || 0) > CAPS[id],
+  );
+  const story = s.campaign.step === TRAIL.length && RETURN_STORIES.find((q) => q.zone === z.id);
+  const revisit = story && !s.returnVisits.includes(z.id);
+  const action = revisit ? "回访" : !visits ? "探路" : familiar ? "补给" : "勘察";
   const consequence = RETURN_STORIES.filter(
     (q) => s.quests[q.id] && (q.zone === z.id || q.id === "night-path"),
   )
     .map((q) => q.choices.find((c) => c.id === s.quests[q.id])!.description)
     .join(" ");
-  const next =
-    visits && !committed && !revisit
-      ? leads(z).filter((child) => !s.discoveries[child.id])
-      : [];
-  const hint = searched
-    ? "搜索旧物 · 放入行囊，带回营地拆解"
-    : revisit
-      ? "此行可开启新的回访故事"
-      : familiar
-        ? "熟路 · 耗时 −20% · 风险 −25%"
+  const next = visits && !committed && !revisit
+    ? leads(z).filter((child) => !s.discoveries[child.id])
+    : [];
+  const hint = revisit
+    ? "此行可开启新的回访故事"
+    : familiar
+      ? "熟路 · 耗时 −20% · 风险 −25%"
+      : visits
+        ? `再勘察 ${z.stories.length - visits} 次可走熟这条路`
         : routeHint(s, z);
-  const go = () => {
-    if (!s.lit) follow("camp", "fire");
-    else if (unknown) select(start.id);
-    else if (!s.buildings.workbench) follow("camp", "build:workbench");
-    else follow("research", `research:${tech}`);
-  };
   const title = unknown ? DISTANT[z.id] : z.name;
+  const status = committed
+    ? `${task.remaining * 2 > task.total ? "去程" : "返程"} · 剩余 ${task.remaining} 秒`
+    : unknown ? "缺少线索" : tech ? "已获线索" : `见闻 ${Math.min(visits, z.stories.length)} / ${z.stories.length}`;
   return (
-    <article
-      className="definition region-detail"
-      data-definition={`explore:${z.id}`}
-      tabIndex={-1}
-    >
-      <div className="definition-heading">
-        <h3>{title}</h3>
-        <span>
-          {unknown
-            ? "缺少线索"
-            : tech
-              ? "已获线索"
-              : `见闻 ${Math.min(visits, z.stories.length)} / ${z.stories.length}`}
-        </span>
+    <article className="itinerary" data-definition={`explore:${z.id}`} tabIndex={-1}>
+      <header>
+        <small className="desk-kicker">远方 / {status}</small>
+        <h2>{title}</h2>
+      </header>
+      <div className="trip-path" aria-label="前置路线">
+        营地
+        {route(start).map((point) => (
+          <span key={point.id}> › {point.name}</span>
+        ))}
+        {unknown && " › …"}
       </div>
       {(!s.lit || unknown) && !committed ? (
-        <div className="route-gate">
-          <p>
-            {!s.lit
-              ? "点亮屋里的火，才能认出回营的路。"
-              : `从${start.name}开始，沿途的路标会指向下一站。找到线索后，再决定要不要往前走。`}
-          </p>
-          <div className="button-row">
-            <button
-              className="route-forward"
-              data-route-next={start.id}
-              onClick={go}
-            >
-              {gate} →
+        !s.lit ? (
+          <>
+            <p>点亮屋里的火，才能认出回营的路。</p>
+            <button className="route-forward" onClick={() => follow("camp", "fire")}>
+              先点燃篝火 →
             </button>
-          </div>
-        </div>
+          </>
+        ) : (
+          <>
+            <p>还不知道路怎么走。先去{start.name}，沿途的路标会指向下一站。</p>
+            <button className="route-forward" data-route-next={start.id} onClick={() => select(start.id)}>
+              去{start.name}探路 →
+            </button>
+          </>
+        )
+      ) : searched ? (
+        <Salvage zone={z} underway />
       ) : (
         <>
-          <div className="region-story">
-            {visits
-              ? z.stories[Math.min(visits, z.stories.length) - 1]
-              : z.description}
-          </div>
-          {next.length === 0 ? (
-            <div className="region-benefit">{hint}</div>
-          ) : (
-            <div className="next-leads">
-              <span>沿线可去</span>
-              {next.map((child) => (
-                <button
-                  key={child.id}
-                  data-lead={child.id}
-                  onClick={() => select(child.id)}
-                >
-                  {child.name} →
-                </button>
-              ))}
-            </div>
+          <p>{visits ? z.stories[Math.min(visits, z.stories.length) - 1] : z.description}</p>
+          <div className="region-benefit">{hint}</div>
+          {consequence && <p className="trip-consequence">{consequence}</p>}
+          {story && !revisit && !s.quests[story.id] && (
+            <button onClick={() => follow("explore", `quest:${story.id}`)}>
+              回访有了回应 · {story.name} →
+            </button>
           )}
-          {consequence && <p className="world-consequence">{consequence}</p>}
-          <div className="region-facts">
-            {searched ? (
-              <>
-                <div>
-                  <small>可能找到</small>
-                  <p className="effect">
-                    {Array.from(new Set(LOOT[z.id]))
-                      .map((id) => JUNK.find((j) => j.id === id)?.name)
-                      .join("、")}
-                  </p>
-                </div>
-                <div>
-                  <small>搜索风险</small>
-                  <p className="risk">生命 −{searchDamage(s, z).toFixed(1)}</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <small>{familiar ? "沿路补给" : "本次远征"} · 可带回</small>
-                  <p className="effect">
-                    {formatCost(expeditionRewards(s, z))}
-                  </p>
-                </div>
-                <div>
-                  <small>远征风险</small>
-                  <p className="risk">
-                    生命 −{low === high ? high : `${low}–${high}`} · 理智 −
-                    {Math.round(risk.sanity)}
-                  </p>
-                </div>
-              </>
-            )}
+          <div className="trip-facts">
+            <small>{committed ? "已带上" : "出发消耗"}</small>
+            {committed ? formatCost(z.cost) : <Costs cost={z.cost} />}
+            <small>预计带回</small>
+            <span>{formatCost(rewards)}</span>
+            <small>{committed && task.survey ? "基础风险" : "归营风险"}</small>
+            <span className="trip-risk">
+              生命 −{low === high ? high : `${low}–${high}`} · 理智 −{+risk.sanity.toFixed(1)}
+            </span>
           </div>
-          {committed ? (
-            <div className="trip-stores">
-              已带上{formatCost(searched ? { food: 1, water: 1 } : z.cost)} ·{" "}
-              {task.remaining * 2 > task.total ? "去程" : "返程"}
-            </div>
-          ) : (
-            <div className="trip-stores">
-              出发消耗 <Costs cost={z.cost} />
-            </div>
+          {overflow.length > 0 && (
+            <p className="trip-risk">{overflow.map((id) => RESOURCE_NAMES[id]).join("、")}存放空间有限，超出容量的部分无法入库。</p>
           )}
-          <div className="button-row">
-            {tech && !committed ? (
-              <button
-                className="route-forward"
-                data-route-tech={tech}
-                onClick={go}
-              >
-                {gate} →
-              </button>
-            ) : (
-              <>
-                {(!committed || !searched) && (
-                  <ActionButton action={{ type: "explore", id: z.id }}>
-                    {action} · {exploreSeconds(s, z.id)}秒
-                  </ActionButton>
-                )}
-                {salvage && (searched || (visits > 0 && !committed)) && (
-                  <ActionButton action={{ type: "scavenge", id: z.id }}>
-                    搜索旧物 · {searchSeconds(s)}秒
-                    <small>食物 1 · 清水 1</small>
-                  </ActionButton>
-                )}
-              </>
-            )}
-          </div>
+          {tech && !committed ? (
+            <button
+              className="route-forward"
+              data-route-tech={tech}
+              onClick={() => s.buildings.workbench
+                ? follow("research", `research:${tech}`)
+                : follow("camp", "build:workbench")}
+            >
+              {s.buildings.workbench ? `研究${technologyName(tech)}` : `先建工作台，研究${technologyName(tech)}`} →
+            </button>
+          ) : (
+            <>
+              <Survey zone={z} />
+              <div className="button-row">
+                <ActionButton action={{ type: "explore", id: z.id }}>
+                  {action} · {exploreSeconds(s, z.id)}秒
+                </ActionButton>
+              </div>
+              {next.length > 0 && (
+                <div className="next-leads">
+                  <small>沿线可去</small>
+                  {next.map((child) => (
+                    <button key={child.id} data-lead={child.id} onClick={() => select(child.id)}>
+                      {child.name} →
+                    </button>
+                  ))}
+                </div>
+              )}
+              {s.technologies.includes("salvage") && visits > 0 && !committed && (
+                <Salvage zone={z} underway={false} />
+              )}
+            </>
+          )}
         </>
       )}
     </article>
@@ -448,6 +394,7 @@ export function Explore({
   const travel = task && (task.kind === "explore" || task.kind === "scavenge");
   const zone = place(selected) || ZONES[0];
   const destination = travel ? place(task.id) : routeStart(atlas, zone);
+  const zoneLabel = routeStart(atlas, zone) !== zone ? DISTANT[zone.id] : zone.name;
   const nextSeal = landmarks.find((z) => !discoveries[z.id]);
   const [compactMap, setCompactMap] = useState(!focusRequest.action && !travel);
   function pick(id: string) {
@@ -488,107 +435,87 @@ export function Explore({
   }
   return (
     <section
-      className="atlas-stage"
+      className="field-desk expedition-desk"
       data-show-map={compactMap || undefined}
       aria-label="荒野地图与地点行动"
     >
-      <div className="atlas-canvas">
-        <div className="atlas-caption">
+      <div className="chart">
+        <div className="chart-head">
           <h1>荒野路线</h1>
-          <span>
-            已探 {ZONES.filter((z) => discoveries[z.id]).length} /{" "}
-            {ZONES.length}
-          </span>
-          <button
-            className="map-switch"
-            aria-pressed={!!compactMap}
-            onClick={() => setCompactMap(!compactMap)}
-          >
-            {compactMap ? "看详情" : "看地图"}
-          </button>
+          <span>已探 {ZONES.filter((z) => discoveries[z.id]).length} / {ZONES.length}</span>
           {tracker}
         </div>
-        <div className="world-map" role="group" aria-label="荒野地图">
+        <div className="chart-window" role="group" aria-label="荒野地图">
           <div className="atlas-plane">
-            <img
-              className="map-art"
-              src={`${import.meta.env.BASE_URL}art/map.webp`}
-              alt=""
-            />
+            <img className="map-art" src={`${import.meta.env.BASE_URL}art/atlas.webp`} alt="" />
             <RouteLines destination={destination} />
-            <span
-              className="road-origin"
-              style={{
-                left: `${PLACES.camp[0] / 7.2}%`,
-                top: `${PLACES.camp[1] / 3.9}%`,
-              }}
-            >
-              营地
-            </span>
+            <button className="map-node road-origin" style={position("camp")} onClick={() => follow("camp")}>
+              <span>营地</span>
+            </button>
             {ZONES.map((z) => {
-              const unknown = routeStart(atlas, z) !== z;
-              const [x, y] = PLACES[z.id];
-              const traveling = travel && task.id === z.id;
+              const start = routeStart(atlas, z);
+              const unknown = start !== z;
+              const visiting = travel && task.id === z.id;
               const name = unknown ? DISTANT[z.id] : z.name;
+              const tech = missingTech(atlas, z);
+              const visited = discoveries[z.id];
               const state = unknown
-                ? `先探索${routeStart(atlas, z).name}`
-                : missingTech(atlas, z)
-                  ? `需要${technologyName(missingTech(atlas, z)!)}`
-                  : surveyed(atlas, z)
-                    ? "熟路"
-                    : discoveries[z.id]
-                      ? "已到访"
-                      : "可探路";
+                ? `先探索${start.name}`
+                : tech ? `需要${technologyName(tech)}`
+                  : surveyed(atlas, z) ? "熟路" : visited ? "已到访" : "可探路";
               return (
                 <button
                   key={z.id}
-                  className={`map-node ${zone.id === z.id ? "selected" : ""} ${discoveries[z.id] ? "visited" : ""}`}
-                  style={{ left: `${x / 7.2}%`, top: `${y / 3.9}%` }}
+                  className="map-node"
+                  style={position(z.id)}
                   data-locked={!canReach(atlas, z) || undefined}
                   data-unknown={unknown || undefined}
+                  data-visited={!!visited || undefined}
+                  data-travel={visiting || undefined}
                   aria-pressed={zone.id === z.id}
                   aria-label={`${name}，${state}`}
                   title={`${name} · ${state}`}
                   data-region={z.id}
                   onClick={() => pick(z.id)}
                 >
-                  <span className="map-pin">
-                    {unknown
-                      ? "?"
-                      : discoveries[z.id]
-                        ? "✓"
-                        : missingTech(atlas, z)
-                          ? "◇"
-                          : "◆"}
+                  <span>
+                    {unknown ? "?" : `${visited ? "✓" : tech ? "◇" : "◆"} ${name}`}
                   </span>
-                  {!unknown && <span className="map-node-label">{z.name}</span>}
-                  {traveling && (
-                    <span className="map-journey">
-                      {task.remaining * 2 > task.total ? "去程" : "返程"} ·{" "}
-                      {task.remaining}秒
-                    </span>
-                  )}
                 </button>
               );
             })}
           </div>
         </div>
-        <div className="atlas-tools">
+        <div className="chart-tools">
+          <div className="chart-key">
+            <span>✓ 已探</span> ◆ 可探 · ◇ 需研究 · ? 未知
+          </div>
+          {travel && (
+            <button className="chart-progress" onClick={() => pick(task.id)}>
+              {destination.name} · {task.remaining * 2 > task.total ? "去程" : "返程"} {task.remaining}秒
+            </button>
+          )}
+          <div className="chart-selection">
+            <p>
+              {routeStart(atlas, zone) !== zone
+                ? `还缺线索，先去${routeStart(atlas, zone).name}探路。`
+                : discoveries[zone.id]
+                  ? zone.stories[Math.min(discoveries[zone.id], zone.stories.length) - 1]
+                  : zone.description}
+            </p>
+            <button className="desk-back" onClick={() => setCompactMap(false)}>查看{zoneLabel} →</button>
+          </div>
           {reports.length > 0 && (
             <button onClick={() => setBook("reports")} data-map-book="reports">
               沿途见闻
             </button>
           )}
           <button onClick={() => setBook("stories")} data-map-book="stories">
-            荒野里的声音{" "}
-            <small>{QUESTS.filter((q) => resolved[q.id]).length}/3</small>
+            荒野里的声音 <small>{QUESTS.filter((q) => resolved[q.id]).length}/{QUESTS.length}</small>
           </button>
           {trailStep === TRAIL.length && (
             <button onClick={() => setBook("returns")} data-map-book="returns">
-              后来发生的事{" "}
-              <small>
-                {RETURN_STORIES.filter((q) => resolved[q.id]).length}/3
-              </small>
+              后来发生的事 <small>{RETURN_STORIES.filter((q) => resolved[q.id]).length}/{RETURN_STORIES.length}</small>
             </button>
           )}
           {trailStep >= 0 && trailStep < TRAIL.length && (
@@ -596,9 +523,9 @@ export function Explore({
           )}
         </div>
       </div>
-      <div className="atlas-detail">
-        <label className="region-index">
-          选择远征地点
+      <div className="atlas-detail" key={zone.id}>
+        <div className="chart-pick">
+          <button className="desk-back" onClick={() => setCompactMap(true)}>← 地图</button>
           <select
             aria-label="选择远征地点"
             value={zone.id}
@@ -608,18 +535,14 @@ export function Explore({
               <option key={z.id} value={z.id}>
                 {routeStart(atlas, z) !== z
                   ? `${DISTANT[z.id]} · 先去${routeStart(atlas, z).name}`
-                  : z.name +
-                    (missingTech(atlas, z)
-                      ? ` · 需${technologyName(missingTech(atlas, z)!)}`
-                      : discoveries[z.id]
-                        ? " ✓"
-                        : "")}
+                  : z.name + (missingTech(atlas, z)
+                    ? ` · 需${technologyName(missingTech(atlas, z)!)}`
+                    : discoveries[z.id] ? " ✓" : "")}
               </option>
             ))}
           </select>
-        </label>
-        <Region key={zone.id} zone={zone} follow={follow} select={pick} />
-        <span className="map-key">◆ 可探路 · ◇ 需研究 · ✓ 已到访</span>
+        </div>
+        <Region zone={zone} follow={follow} select={pick} />
       </div>
       {book === "reports" ? (
         <Dialog

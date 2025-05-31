@@ -3070,7 +3070,7 @@ body::before {
 .stage-shell .attribute-portrait { border: 0; border-radius: 0; background: radial-gradient(ellipse, #797c5020, transparent 65%); transform: none; }
 .stage-shell .attribute-portrait > .ink-icon { position: static; width: 116px; height: 116px; color: #586642; transform: rotate(-7deg); }
 .stage-shell .attribute-portrait > span { position: absolute; top: 0; left: 3px; font: 20px var(--serif); opacity: .5; }
-.stage-shell .attribute-portrait > img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.stage-shell .attribute-portrait > img { width: 100%; height: 100%; object-fit: contain; }
 .stage-shell .attribute-caption { display: flex; align-items: center; gap: 7px; font: 10px/1.4 var(--mono); margin: 0 0 7px; letter-spacing: 1px; }
 .attribute-caption .ink-icon { width: 18px; height: 18px; color: #66704c; }
 .stage-shell .special-leaf { grid-template-columns: 144px minmax(0, 1fr); gap: 24px; align-items: start; margin: 10px 0; }

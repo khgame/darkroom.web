@@ -29,6 +29,8 @@ function campSave(workbench = false) {
   act(state, { type: "pause" });
   if (!workbench) {
     delete state.town;
+    delete state.investigations;
+    delete state.rescue;
     state.residents = { first: "rest" };
   }
   return Buffer.from(serializeSave(state));
@@ -117,6 +119,9 @@ async function checkGame(browser, url, width, height) {
     assert.match(await page.locator(".region-benefit").innerText(), /汲水/);
     assert.equal(await page.locator('[data-action="explore:river"]').count(), 1);
     assert.equal(await page.locator('[data-action="scavenge:river"]').count(), 0);
+    await activate(".survey summary");
+    await page.locator('[data-action="survey:river"]').waitFor();
+    assert.match(await page.locator(".survey").innerText(), /步行追查|30 秒/);
     await activate("[data-tab=character]");
     await checkArt(".attribute-portrait img");
     await activate("[data-tab=camp]");
@@ -180,6 +185,16 @@ async function checkGame(browser, url, width, height) {
     await openTown("water");
     await activate(".job-locked .town-link");
     await page.locator('[data-definition="research:waterworks"]').waitFor();
+    assert.equal(await page.locator("[data-technology]").count(), 18);
+    assert.equal(await page.locator(".craft-tier").count(), 6);
+    if (await page.locator(".desk-back").isVisible()) await activate(".desk-back");
+    await activate("[data-technology=resonance]");
+    assert.equal(await page.locator("[data-technology][data-path]").count(), 10);
+    await activate("[data-prerequisite=astronomy]");
+    await page.locator('[data-definition="research:astronomy"]').waitFor();
+    await activate("[data-tab=camp]");
+    await page.setViewportSize({ width: 568, height: 320 });
+    await openTown();
     assert.deepEqual(errors, []);
     console.log(`Passed ${width}x${height} ${url.href}`);
   } finally {

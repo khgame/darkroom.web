@@ -9,6 +9,7 @@ import "./interface.css";
 import "./settlement.css";
 import "./exploration.css";
 import App from "./App";
+import "./nocturne.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

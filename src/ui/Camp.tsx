@@ -1,7 +1,9 @@
 import { shallowEqual } from "react-redux";
 import { useEffect, useRef, useState } from "react";
+import { valley } from "./valley.ts";
 import { JOBS, population, townName, upgradeReady } from "../game/settlement.ts";
-import { FacilityUpgrades, JobStepper, Town, TownButton } from "./Settlement.tsx";
+import { FacilityUpgrades, JobStepper, SupplyBalance, Town, TownButton } from "./Settlement.tsx";
+import "../homestead.css";
 import { Dialog } from "./primitives.tsx";
 import { Folio, PageTurn, type FocusRequest } from "./Folio.tsx";
 import { InkIcon } from "./InkIcon.tsx";
@@ -21,6 +23,7 @@ import {
   gatherBatchTarget,
   nextGoal,
 } from "../game/engine.ts";
+import { materialNeeds } from "../game/planning.ts";
 import { JUNK } from "../game/rpg-content.ts";
 import { packCapacity, packWeight } from "../game/character.ts";
 import { useDispatchGame, useGame } from "../store/hooks.ts";
@@ -45,6 +48,62 @@ const PRODUCERS = [
   "generator",
   "radio",
 ];
+// The plates and the hearth share a 1536 × 1024 frame, including when cropped.
+function Valley({ plate, fire }: { plate: string; fire: number }) {
+  const heat = Math.min(1, fire / 180);
+  return (
+    <div className="valley-view" aria-hidden="true">
+      <div className="camp-picture" data-plate={plate}>
+        <img src={`${import.meta.env.BASE_URL}art/valley-${plate}.webp`} alt="" fetchPriority="high" />
+        <div className="camp-vignette" />
+        {fire > 0 && (
+          <svg className="hearth-light" viewBox="0 0 1536 1024" preserveAspectRatio="none">
+            <defs>
+              <radialGradient id="valley-heat">
+                <stop stopColor="#ffb142" stopOpacity=".95" />
+                <stop offset=".34" stopColor="#f48725" stopOpacity=".38" />
+                <stop offset="1" stopColor="#c55617" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="valley-flame" x2="0" y2="1">
+                <stop stopColor="#f38722" />
+                <stop offset=".75" stopColor="#ffc765" />
+                <stop offset="1" stopColor="#fff4b9" />
+              </linearGradient>
+            </defs>
+            <g transform={`translate(713 885) scale(${.42 + heat * .36})`}>
+              <ellipse rx="310" ry="147" fill="url(#valley-heat)" />
+              <ellipse rx="151" ry="174" cy="-40" fill="url(#valley-heat)" />
+              <g className="living-flame">
+                <path fill="url(#valley-flame)" d="M-50 0Q-42-14-57-36Q-40-32-39-19L-40-39Q-53-58-41-74Q-41-44-23-41C-25-70-8-65-22-105Q-7-93-9-71C1-97 16-92 5-153Q29-119 11-88C34-115 2-52 21-39Q20-52 34-73Q31-47 39-50L37-29Q46-36 52-56Q57-35 45-21L58-9L40-10 25 1 10-5-7 2-18-4-30-2Z" />
+                <path fill="#fff3b9" d="M-36 0Q-13-14-24-47Q-8-40-10-26Q13-43 9-72Q27-56 14-28Q32-35 31-46Q37-22 21 3Z" />
+                <path d="M-39-119l-3-8m74 27 5-11m-14-65 1-4m-45 25 2-6m75 96 7-13" stroke="#ffca65" strokeWidth="3" />
+              </g>
+            </g>
+          </svg>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CampMaterials({ building }: { building: Building }) {
+  const summary = useGame((s) => {
+    if (s.task?.kind === "build" && s.task.id === building.id) return "";
+    const needs = materialNeeds(s, building.id).filter((m) => m.missing);
+    if (!needs.length) return "材料已齐";
+    if (needs.length > 2) return `缺 ${needs.length} 种材料`;
+    return "缺" + needs.map(({ resource, missing }) =>
+      (resource === "wood" ? "木" : resource === "stone" ? "石" : RESOURCE_NAMES[resource]) + missing,
+    ).join(" ");
+  });
+  return (
+    <>
+      <MapMaterials building={building} />
+      {summary && <small className="blueprint-brief">{summary}</small>}
+    </>
+  );
+}
+
 function Fire() {
   const fire = useGame((s) => s.fire);
   const lit = useGame((s) => s.lit);
@@ -110,9 +169,9 @@ function Gather({ id, assign }: { id: Resource; assign: (id: Resource) => void }
     <div className="gather-option" data-needed={needed || undefined}>
       <ActionButton action={{ type: "gather", id }}>
         <InkIcon id={id} />
-        <span>采集{RESOURCE_NAMES[id]}<b className="gather-stock">{Math.floor(stock)}</b></span>
+        <span>采集{RESOURCE_NAMES[id]} <b className="gather-stock">{Math.floor(stock)}</b></span>
         <small>
-          +{amount} · {cooldown}秒间隔
+          +{amount} · {cooldown}秒
         </small>
       </ActionButton>
       {receipt && <span key={receipt.id} className="gather-receipt" aria-hidden="true" onAnimationEnd={() => setReceipt(null)}>+{receipt.amount}</span>}
@@ -435,6 +494,7 @@ export function Camp({
   const task = useGame((s) => s.task);
   const town = useGame(townName);
   const size = useGame(population);
+  const plate = valley[town];
   const goalAction = useGame((s) => nextGoal(s).action || "");
   const disabled = useGame((s) => s.disabled);
   const [book, setBook] = useState("");
@@ -489,7 +549,7 @@ export function Camp({
     { length: Math.ceil(gatherable.length / 4) },
     (_, i) => ({
       id: String(i),
-      name: i === 0 ? "木、石、食物与水" : "纤维、草药与铁矿",
+      name: i === 0 ? "基础采集" : "野外采集",
     }),
   );
   const page = Math.min(Number(gatherPage), Math.max(0, groups.length - 1));
@@ -508,117 +568,96 @@ export function Camp({
   }
   return (
     <section
-      className={`camp-stage weather-${weather} ${lit ? "awakened" : "dormant"} ${fire > 0 ? "fire-lit" : "fire-out"}`}
+      className={`camp-stage homestead weather-${weather} ${lit ? "awakened" : "dormant"} ${fire > 0 ? "fire-lit" : "fire-out"}`}
+      data-settled={!!buildings.shelter || undefined}
+      data-paused={paused || undefined}
       aria-label="营地场景"
     >
       <div className="camp-world">
-        <div className="camp-picture" data-village={size >= 8 || undefined} aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}art/${size >= 8 ? "camp-v2" : "camp-woodcut-v3"}.webp`} alt="" fetchPriority="high" />
-          <div className="camp-vignette" />
-          <div className="camp-firelight" />
-          <svg className="camp-flame" viewBox="0 0 50 60">
-            <path fill="#e7a64b" d="M24 54C10 55 6 46 11 33C12 40 17 40 17 35C13 21 26 16 27 3C35 19 24 28 32 32C36 34 37 27 38 22C48 41 44 53 24 54Z" />
-            <path fill="#f7d580" d="M24 52C15 50 18 40 25 35C25 43 34 41 33 48C32 51 28 53 24 52Z" />
-            <path fill="none" stroke="#6c3d20" strokeWidth="1.3" d="M9 54L37 58M13 58L41 52" />
-          </svg>
-        </div>
+        <Valley plate={plate} fire={fire} />
         <div className="scene-caption">
-          <span className="eyebrow">{buildings.shelter ? town : "荒野 · 你的落脚处"}</span>
-          <h1>
-            {!lit
-              ? "先让这里亮起来。"
-              : fire > 0
-                ? size >= 64 ? "长街亮起了灯。" : size >= 8 ? "屋檐下有了说笑声。" : "有火的地方，就有归途。"
-                : "火熄了，人还在。"}
-          </h1>
-          <span>{size > 1 ? `人口 ${size.toLocaleString("zh-CN")} · 点 + 派出一人，点 − 调回一人。点人数可批量调岗。` : buildings.shelter ? "住房已经备好。保持火光和补给，等待人口增长。" : "木屋、旧物与一束仍在等人的光"}</span>
+          <span className="eyebrow">{!lit ? "荒野 / 初醒" : !fire ? "篝火已熄灭" : buildings.shelter ? "营地 / 人口 " + size.toLocaleString("zh-CN") : "荒野 / 初火"}</span>
+          <h1>{lit ? town : "屋里没有火。"}</h1>
+          {!lit && <p>墙边有干柴。山那边的灯还亮着。</p>}
         </div>
         {sites.length > 0 && <div className="camp-footprint" aria-label="已建营地设施">
           {sites.slice(0, 4).map((b) => <button key={b.id}
             title={`${b.name} ×${buildings[b.id]}${disabled.includes(b.id) ? " · 生产暂停" : ""}`}
             data-fixture={b.id} data-off={disabled.includes(b.id) || undefined}
-            onClick={() => { selectBlueprint(b.id); setBook("build"); }}>
+            onClick={() => open("build", b.id)}>
             <InkIcon id={b.id} /><span>{b.name}</span>{buildings[b.id] > 1 && <small>×{buildings[b.id]}</small>}
           </button>)}
           {sites.length > 4 && <button onClick={() => open("build")} aria-label="查看全部营地设施">+{sites.length - 4}</button>}
         </div>}
-        <button
-          className="scene-hotspot hotspot-home"
-          onClick={() => {
-            selectBlueprint(mapBlueprint?.id || "");
-            setBook("build");
-          }}
-          data-camp-view="build"
-        >
-          <InkIcon id={mapBlueprint?.upgrade?.base || mapBlueprint?.id || "shelter"} />
-          <span>
-            {mapBlueprint ? mapBlueprint.name : "营地建设"}
-            {task?.kind === "build" && task.id === mapBlueprint?.id && <small className="scene-working">{mapBlueprint?.upgrade ? "正在升级" : "正在建造"} · {task.remaining}秒</small>}
-            {mapBlueprint ? (
-              <MapMaterials building={mapBlueprint} />
-            ) : (
-              <small>
-                {sites.reduce((n, b) => n + buildings[b.id], 0)}处设施 ·
-                打开建设册
-              </small>
-            )}
-          </span>
-        </button>
-        <div className="scene-hotspot hotspot-fire">
-          <ActionButton action={{ type: "fire" }}>
-            <InkIcon id="fire" />
-            <span>
-              {!lit ? "点燃篝火" : "添一把柴"}
-              <small>{!lit ? "木材3" : `木材2 · 余火 ${clock(fire)}`}</small>
-            </span>
-          </ActionButton>
-          <button
-            className="fire-about"
-            aria-label="查看篝火"
-            onClick={() => open("fire")}
+        <div className="valley-actions">
+          {lit && <button
+            className="scene-hotspot hotspot-home"
+            onClick={() => open("build", mapBlueprint?.id)}
+            data-camp-view="build"
           >
-            火况
-          </button>
-        </div>
-        {lit && (
-          <button
-            className="scene-hotspot hotspot-workbench"
-            onClick={() => {
-              if (buildings.workbench) open("craft");
-              else {
-                selectBlueprint("workbench");
-                setBook("build");
-              }
-            }}
-            data-camp-view="craft"
-          >
-            <InkIcon id="workbench" />
+            <InkIcon id={mapBlueprint?.upgrade?.base || mapBlueprint?.id || "shelter"} />
             <span>
-              工作台
-              {task?.kind === "build" && task.id === "workbench" && <small className="scene-working">正在建造 · {task.remaining}秒</small>}
-              {!buildings.workbench ? (
-                <MapMaterials
-                  building={BUILDINGS.find((b) => b.id === "workbench")!}
-                />
+              <strong>{mapBlueprint ? mapBlueprint.name : "营地建设"}</strong>
+              {task?.kind === "build" && task.id === mapBlueprint?.id && <small className="scene-working">{mapBlueprint?.upgrade ? "正在升级" : "正在建造"} · {task.remaining}秒</small>}
+              {mapBlueprint ? (
+                <CampMaterials building={mapBlueprint} />
               ) : (
                 <small>
-                  {buildings.workbench
-                    ? "把旧物做成新的用途"
-                    : "先在建设册建工作台"}
+                  {sites.reduce((n, b) => n + buildings[b.id], 0)}处设施 ·
+                  打开建设册
                 </small>
               )}
             </span>
-          </button>
-        )}
+          </button>}
+          <div className="scene-hotspot hotspot-fire">
+            <ActionButton action={{ type: "fire" }}>
+              <InkIcon id="fire" />
+              <span>
+                <strong>{!lit ? "点燃篝火" : fire ? "添柴" : "重新点燃"}</strong>
+                <small>{!lit ? "木材 3" : !fire ? "木材 2" : <><span className="fuel-cost">木2 · </span>{clock(fire)}</>}</small>
+              </span>
+            </ActionButton>
+            <button
+              className="fire-about"
+              aria-label="查看篝火"
+              onClick={() => open("fire")}
+            >
+              火况
+            </button>
+          </div>
+          {lit && (
+            <button
+              className="scene-hotspot hotspot-workbench"
+              onClick={() => {
+                if (buildings.workbench) open("craft");
+                else open("build", "workbench");
+              }}
+              data-camp-view="craft"
+            >
+              <InkIcon id="workbench" />
+              <span>
+                <strong>工作台</strong>
+                {task?.kind === "build" && task.id === "workbench" && <small className="scene-working">正在建造 · {task.remaining}秒</small>}
+                {!buildings.workbench ? (
+                  <CampMaterials
+                    building={BUILDINGS.find((b) => b.id === "workbench")!}
+                  />
+                ) : (
+                  <small>打开配方</small>
+                )}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
-      <aside className="gather-dock" aria-label="采集与营地安排">
+      {lit && <aside className="gather-dock" aria-label="采集与营地安排">
         <div className="dock-heading">
           {buildings.shelter ? <TownButton open={() => open("town")} /> : <div>
-            <span className="eyebrow">手边的事</span>
-            <h2>{lit ? "带回一点明天" : "在黑暗里醒来"}</h2>
-            {paused && lit && <p className="dock-time">时间暂停 · 采集时继续</p>}
+            <span className="eyebrow">营地 / 采集</span>
+            <h2>采集与储备</h2>
+            {paused && <p className="dock-time">时间暂停 · 采集时继续</p>}
           </div>}
-          {lit && groups.length > 1 && (
+          {groups.length > 1 && (
             <span>
               <PageTurn
                 items={groups}
@@ -629,41 +668,41 @@ export function Camp({
             </span>
           )}
         </div>
-        {lit ? (
-          <>
-            <div className="gather-grid">
-              {gatherable.slice(page * 4, page * 4 + 4).map((id) => (
-                <Gather key={id} id={id} assign={(resource) => open("town", resource)} />
-              ))}
-            </div>
-            <div className="camp-arrangements">
-              <button
-                onClick={() => open("care")}
-                className={care || plan || construction?.active ? "care-active" : ""}
-                data-camp-view="care"
-              >
-                {plan
-                  ? `自动采集${RESOURCE_NAMES[plan.id]} ${gathered}/${plan.target}`
-                  : construction?.active
-                    ? `备料 · ${BUILDINGS.find((b) => b.id === construction.id)?.name || "蓝图"}`
-                    : care ? "自动采集 · 补给开" : "自动采集与补给"}
-              </button>
-              {technologies.includes("salvage") && (
-                <button
-                  onClick={() => open("salvage")}
-                  data-camp-view="salvage"
-                >
-                  旧物拆解
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="dock-intro">
-            墙边的干柴还够。点燃篝火，树林和手边的选择才会显出轮廓。
-          </p>
+        {buildings.shelter > 0 && <SupplyBalance />}
+        <div className="gather-grid">
+          {gatherable.slice(page * 4, page * 4 + 4).map((id) => (
+            <Gather key={id} id={id} assign={(resource) => open("town", resource)} />
+          ))}
+        </div>
+        {buildings.shelter > 0 && page === 0 && (
+          <div className="specialist-jobs">
+            {JOBS.filter((j) => j.id === "knowledge" || j.id === "housing").map((job) => (
+              <JobStepper key={job.id} job={job} open={() => open("town", job.id)} />
+            ))}
+          </div>
         )}
-      </aside>
+        <div className="camp-arrangements">
+          <button
+            onClick={() => open("care")}
+            className={care || plan || construction?.active ? "care-active" : ""}
+            data-camp-view="care"
+          >
+            {plan
+              ? `自动采集${RESOURCE_NAMES[plan.id]} ${gathered}/${plan.target}`
+              : construction?.active
+                ? `备料 · ${BUILDINGS.find((b) => b.id === construction.id)?.name || "蓝图"}`
+                : care ? "自动采集 · 补给开" : "自动采集与补给"}
+          </button>
+          {technologies.includes("salvage") && (
+            <button
+              onClick={() => open("salvage")}
+              data-camp-view="salvage"
+            >
+              旧物拆解
+            </button>
+          )}
+        </div>
+      </aside>}
       {book && (
         <Dialog
           pauseTime
@@ -681,7 +720,7 @@ export function Camp({
           close={() => setBook("")}
           className={`camp-book ${book === "town" ? "town-book" : ""} ${book === "build" && blueprintMode === "strategy" ? "strategy-book" : ""}`}
         >
-          {book === "town" && <Town follow={follow} priority={selected} />}
+          {book === "town" && <Town follow={follow} priority={selected} plate={plate} />}
           {book === "fire" && <Fire />}
           {book === "care" &&
             (buildings.shelter || buildings.workbench || plan || construction?.active ? (

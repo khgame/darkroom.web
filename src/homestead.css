@@ -1,0 +1,662 @@
+/* The cover and the playable valley share the same clearing. */
+.stage-shell :is(.valley-cover, .homestead) {
+  --night: #101313;
+  --ash: #acaea6;
+  --ivory: #f2eddf;
+  --brass: #f4bd75;
+  --rule: #383c37;
+  --pine: #181c1b;
+  --title: var(--display, "Songti SC", "STSong", serif);
+  background: var(--night);
+  color: var(--ivory);
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+.stage-shell .intro.valley-cover {
+  position: relative;
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: clamp(30px, 8vmin, 108px) 6%;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.stage-shell .valley-cover .intro-visual {
+  z-index: -1;
+  opacity: 1;
+  max-width: none;
+  transform: none;
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+.stage-shell .valley-cover .intro-visual img {
+  filter: none;
+  object-position: 50% 72%;
+}
+.valley-cover .intro-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, #050909ed 3%, #080b0c96 28%, transparent 61%),
+    linear-gradient(transparent 84%, #0a0d0eaa);
+}
+.stage-shell .valley-cover .intro-text {
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+}
+.stage-shell .valley-cover .intro-text h1 {
+  font: 600 clamp(62px, min(8.4vw, 14vh), 134px)/1.2 var(--title);
+  color: var(--ivory);
+  letter-spacing: .16em;
+  margin: .22em 0 .14em;
+}
+.stage-shell .valley-cover .eyebrow,
+.stage-shell .homestead :is(.scene-caption, .dock-heading) .eyebrow {
+  font: 500 13px/1.7 var(--sans);
+  letter-spacing: .18em;
+  color: var(--brass);
+}
+.stage-shell .valley-cover .intro-copy {
+  font: 500 clamp(18px, 2vw, 25px)/1.65 var(--title);
+  color: #e8dfcf;
+  margin: 0;
+  text-wrap: balance;
+}
+.valley-cover .cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: clamp(16px, 4vh, 50px);
+  gap: 6px 22px;
+}
+.stage-shell .valley-cover .cover-actions button {
+  position: static;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
+  padding: 6px 0;
+  margin: 0;
+  font: 500 14px/1.4 var(--sans);
+  color: var(--ivory);
+  text-shadow: 0 1px 6px #050606;
+}
+.stage-shell .valley-cover .cover-actions .primary-button {
+  font-size: 16px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 22px;
+  color: #1c1711;
+  text-shadow: none;
+  background: var(--brass);
+  border-radius: 3px;
+}
+.stage-shell .valley-cover .cover-actions .primary-button span { padding-left: 0; }
+.stage-shell .valley-cover .cover-actions .primary-button:hover { background: #ffd18f; }
+.stage-shell .valley-cover .cover-actions button:is(.text-button,.intro-legacy):hover { color: var(--brass); }
+.stage-shell .valley-cover .text-button span {
+  color: #e3cba7;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.stage-shell .valley-cover .intro-note {
+  position: absolute;
+  inset: auto auto 4% 6%;
+  font: 12px/1.6 var(--sans);
+  color: #dbd7c9;
+  margin: 0;
+  text-shadow: 0 2px 4px #000;
+}
+@media (max-aspect-ratio: 1/1) {
+  .stage-shell .intro.valley-cover { padding: 7vh 7%; }
+  .stage-shell .valley-cover .intro-visual {
+    top: auto;
+    bottom: 0;
+    height: min(79%, 112vw);
+  }
+  .valley-cover .intro-visual::after {
+    background: linear-gradient(var(--night), #101313aa 13%, transparent 42%, transparent 80%, #090d0ec9);
+  }
+  .stage-shell .valley-cover .intro-visual img { object-position: 28% 100%; }
+  .stage-shell .valley-cover .intro-text h1 { font-size: clamp(50px, 17vw, 100px); }
+  .valley-cover .cover-actions { gap: 2px 15px; margin-top: 22px; }
+  .stage-shell .valley-cover .cover-actions .primary-button { padding: 10px 15px; gap: 10px; }
+  .stage-shell .valley-cover .text-button span { display: block; margin: 0; }
+  .stage-shell .valley-cover .intro-note { font-size: 11px; bottom: 2%; left: 7%; }
+}
+@media (max-height: 620px) {
+  .stage-shell .intro.valley-cover { padding-top: 5vh; }
+  .stage-shell .valley-cover .intro-text h1 { font-size: clamp(46px, 10vh, 64px); }
+  .stage-shell .valley-cover .intro-copy { font-size: 16px; }
+  .valley-cover .cover-actions { margin-top: 14px; gap: 0 14px; }
+}
+
+/* Frame coordinates stay local to the game stage, including compact HUDs. */
+.stage-shell .homestead {
+  container: homestead / size;
+  --ledger: clamp(332px, 32vw, 470px);
+  font-variant-numeric: tabular-nums;
+}
+.stage-shell .homestead .camp-world {
+  inset: 0 var(--ledger) 0 0;
+  container: clearing / size;
+  border-radius: 0;
+  background: var(--night);
+  display: grid;
+  grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+  place-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+.stage-shell .homestead.dormant .camp-world { inset: 0; }
+.homestead .valley-view {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+}
+.stage-shell .homestead .camp-picture {
+  inset: auto auto 0 50%;
+  width: max(100%, 123cqh);
+  height: max(100%, 52cqw);
+  transform: translateX(-50%);
+}
+.stage-shell .homestead .camp-picture > img {
+  object-fit: fill;
+  filter: none;
+}
+.stage-shell .homestead.weather-rain .camp-picture > img { filter: brightness(.84); }
+.stage-shell .homestead.weather-fog .camp-picture > img { filter: contrast(.85); }
+.stage-shell .homestead.weather-cold .camp-picture > img { filter: saturate(.65); }
+.stage-shell .homestead.dormant .camp-picture > img { filter: brightness(.76); }
+/* The last plate includes a baked flame. Restore the unlit stones at their
+   original scale when the fire goes out, leaving occupied windows untouched. */
+.homestead.fire-out .camp-picture[data-plate="lights"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("/art/valley-empty.webp") center/100% 100%;
+  mask-image: radial-gradient(ellipse 10% 15% at 46% 84%, black 41%, transparent 92%);
+}
+.homestead .hearth-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.homestead [data-plate="lights"] .living-flame { opacity: .32; }
+@media (prefers-reduced-motion: no-preference) {
+  .homestead:not([data-paused]) .living-flame {
+    animation: valley-fire 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes valley-fire {
+    0%, 67% { transform: skewX(-4deg) scale(.99, .92); }
+    33%, 100% { transform: skewX(2deg) scale(.94, 1.04); }
+  }
+}
+.stage-shell .homestead .camp-vignette {
+  z-index: 2;
+  background: linear-gradient(121deg, #080a0aec, transparent 47%);
+}
+.stage-shell .homestead .scene-caption {
+  display: block;
+  left: 4.5%;
+  top: 6%;
+  max-width: 82%;
+  text-shadow: 0 1px 7px #000;
+}
+.stage-shell .homestead .scene-caption h1 {
+  font: 600 clamp(26px, 4.65cqw, 60px)/1.24 var(--title);
+  letter-spacing: .1em;
+  margin: 8px 0;
+  color: var(--ivory);
+}
+.homestead .scene-caption p {
+  margin: 10px 0;
+  color: #e5dac8;
+  font: 500 clamp(15px, 1.7cqw, 21px)/1.7 var(--title);
+}
+.stage-shell .homestead .camp-footprint {
+  inset: calc(6% + clamp(92px, 10.5cqw, 133px)) auto auto 4.5%;
+  display: flex;
+  max-width: 90%;
+  gap: 4px;
+}
+.stage-shell .homestead .camp-footprint button {
+  border: 1px solid #c4bcab3b;
+  border-radius: 2px;
+  background: #131717e3;
+  color: #dbd4c6;
+  padding: 5px 9px;
+  min-height: 38px;
+}
+.stage-shell .homestead .camp-footprint button[data-off] { color: #f9a489; }
+.stage-shell .homestead .camp-footprint button:hover { color: var(--brass); background: #151414; }
+.homestead .valley-actions {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr 1fr;
+  border-top: 1px solid var(--rule);
+}
+.stage-shell .homestead .valley-actions .scene-hotspot {
+  position: static;
+  grid-area: auto;
+  transform: none;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  min-height: 70px;
+  padding: 7px 15px;
+  justify-content: center;
+  font: 14px/1.25 var(--sans);
+  background: var(--pine);
+  box-shadow: none;
+  color: var(--ivory);
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--rule);
+}
+.stage-shell .homestead .valley-actions .hotspot-fire { padding: 0; gap: 0; }
+.stage-shell .homestead .valley-actions .hotspot-fire .action-button {
+  justify-content: center;
+  color: var(--brass);
+  border-radius: 0;
+  padding: 6px 9px;
+  font: inherit;
+  height: 100%;
+}
+.stage-shell .homestead .valley-actions .fire-about {
+  color: #e0d8c9;
+  font: 12px var(--sans);
+  min-width: 44px;
+  padding: 0;
+  border-radius: 0;
+}
+.stage-shell .homestead .valley-actions button:is(.scene-hotspot,.action-button,.fire-about):enabled:hover {
+  background: #302c24;
+}
+.stage-shell .homestead.fire-out .valley-actions .hotspot-fire .action-button:enabled {
+  color: #211b13;
+  background: var(--brass);
+}
+.stage-shell .homestead.dormant .valley-actions {
+  grid-template-columns: 1fr;
+}
+.stage-shell .homestead.dormant .valley-actions .hotspot-fire {
+  width: min(340px,100%);
+  margin: auto;
+}
+.stage-shell .homestead .valley-actions .ink-icon { color: inherit; width: 26px; height: 26px; }
+.stage-shell .homestead .valley-actions small { font: 12px/1.35 var(--sans); color: inherit; opacity: .85; }
+.stage-shell .homestead .valley-actions small.blueprint-brief { display: none; }
+.homestead .valley-actions .map-materials { font-size: 11px; gap: 2px 8px; margin-top: 3px; }
+@container clearing (max-width: 690px) or (max-height: 345px) {
+  .stage-shell .homestead .scene-caption { inset: 13px auto auto 16px; }
+  .stage-shell .homestead .scene-caption h1 { font-size: 25px; margin: 3px 0; }
+  .stage-shell .homestead .camp-footprint { inset: 76px auto auto 16px; }
+  .stage-shell .homestead .camp-footprint button { min-width: 34px; min-height: 34px; padding: 3px; }
+  .homestead .camp-footprint button > span { display: none; }
+  .stage-shell .homestead .valley-actions { grid-template-columns: 1fr 1.24fr 1fr; }
+  .stage-shell .homestead .valley-actions .scene-hotspot {
+    min-height: 54px;
+    padding: 5px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .stage-shell .homestead .valley-actions .scene-hotspot .ink-icon,
+  .stage-shell .homestead .valley-actions .map-materials,
+  .stage-shell .homestead .valley-actions .map-paid { display: none; }
+  .stage-shell .homestead .valley-actions .scene-hotspot small:not(.map-paid) { display: block; font-size: 11px; }
+  .stage-shell .homestead .valley-actions .hotspot-fire .action-button {
+    text-align: center; padding: 2px;
+  }
+  .stage-shell .homestead .valley-actions .hotspot-fire { padding: 0; }
+  .stage-shell .homestead .valley-actions .fire-about { min-width: 37px; font-size: 11px; }
+}
+@container clearing (max-height: 155px) {
+  .stage-shell .homestead .camp-picture { height: max(100%, 39cqw); }
+}
+@container clearing (max-height: 240px) {
+  .stage-shell .homestead .camp-footprint,
+  .stage-shell .homestead.awakened .scene-caption .eyebrow { display: none; }
+  .stage-shell .homestead .scene-caption { inset: 6px auto auto 12px; }
+  .stage-shell .homestead .scene-caption h1 { font-size: 19px; }
+  .stage-shell .homestead .valley-actions .scene-hotspot { min-height: 44px; font-size: 12px; }
+}
+
+/* The first column spends a personal action. The other controls move people. */
+.stage-shell .homestead .gather-dock {
+  inset: 0 0 0 auto;
+  width: var(--ledger);
+  height: auto;
+  gap: clamp(8px, 2.2cqh, 18px);
+  padding: clamp(12px, 1.4vw, 24px);
+  justify-content: center;
+  border-left: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--pine);
+  color: var(--ivory);
+  overflow: hidden;
+}
+.homestead .gather-dock > * { flex-shrink: 0; min-width: 0; }
+.stage-shell .homestead .dock-heading {
+  gap: 8px;
+  min-height: 0;
+}
+.stage-shell .homestead .dock-heading .eyebrow { display: block; }
+.stage-shell .homestead .dock-heading h2 {
+  font: 600 22px/1.4 var(--title);
+  white-space: normal;
+}
+.stage-shell .homestead .dock-heading > span { max-width: 92px; }
+.stage-shell .homestead .dock-heading .page-turn {
+  display: block;
+  background: transparent;
+  min-height: 0;
+}
+.stage-shell .homestead .dock-heading .page-turn select {
+  font-size: 12px;
+  text-align: left;
+  border-radius: 3px;
+  padding: 2px 5px;
+  min-height: 36px;
+  width: 100%;
+  color: var(--ivory);
+  background: var(--pine);
+  border: 1px solid #505149;
+}
+.stage-shell .homestead .town-trigger {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--ivory);
+  border: none;
+  border-radius: 0;
+  font: 14px/1.5 var(--sans);
+  gap: 4px;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.homestead .town-trigger > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+}
+.homestead .town-trigger b {
+  font: 600 clamp(20px, 2vw, 30px)/1.15 var(--title);
+  overflow-wrap: anywhere;
+}
+.homestead .town-trigger small { color: var(--brass); font-size: 13px; margin-left: auto; }
+.homestead .town-trigger > span + span, .homestead .town-trigger > span + span small { font-size: 12px; color: #c5c6bc; }
+.homestead .town-trigger:hover small { text-decoration: underline; text-underline-offset: 3px; }
+.homestead .gather-dock .supply-balance {
+  color: #d5e6dc;
+  padding: 9px 11px;
+  background: #101514;
+  border: 1px solid #414c45;
+}
+.homestead .gather-dock .supply-balance b { color: #8ac5be; }
+.homestead .gather-dock .supply-balance [data-loss] b { color: #f9a489; }
+.stage-shell .homestead .gather-grid { grid-template-columns: 1fr; gap: 0; }
+.stage-shell .homestead .gather-option {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding-block: clamp(4px, 1cqh, 9px);
+  border-block-start: 1px solid var(--rule);
+}
+.stage-shell .homestead .gather-option > .action-button {
+  display: grid;
+  grid-template: auto auto / auto 1fr;
+  align-content: center;
+  align-items: center;
+  justify-items: start;
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  gap: 2px 6px;
+  height: auto;
+  min-height: 50px;
+  padding: 4px;
+  background: transparent;
+  color: var(--ivory);
+  border-radius: 2px;
+  font: 14px/1.4 var(--sans);
+  white-space: nowrap;
+}
+.stage-shell .homestead .gather-option > .action-button:hover:enabled { background: #292d29; }
+.stage-shell .homestead .gather-option > .action-button:disabled { background: transparent; color: var(--ash); }
+.stage-shell .homestead .gather-option > .action-button > .ink-icon {
+  grid-row: 1/3;
+  width: 27px;
+  height: 27px;
+  color: #d4c6aa;
+}
+.stage-shell .homestead .gather-option > .action-button small {
+  color: #b7bcb4;
+  font: 12px/1.3 var(--sans);
+  margin: 0;
+}
+.stage-shell .homestead .gather-option .gather-stock {
+  position: static;
+  margin: 0;
+  color: var(--brass);
+  font: 500 13px/1.25 var(--mono);
+}
+.stage-shell .homestead .gather-option .has-wait .wait-indicator {
+  inset: auto auto 6px 36px;
+  transform: none;
+  color: var(--brass);
+}
+.stage-shell .homestead .gather-option .has-wait .wait-indicator > span { position: static; }
+.stage-shell .homestead .gather-option .has-wait .wait-indicator svg { width: 16px; height: 16px; }
+.stage-shell .homestead .gather-option .wait-fill { background: var(--brass); height: 2px; }
+.stage-shell .homestead .gather-option .gather-receipt { left: 5%; right: auto; pointer-events: none; }
+.homestead :is(.job-stepper,.job-locked-link) { flex: 1; min-width: 0; }
+.homestead .job-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  gap: 3px;
+}
+.stage-shell .homestead :is(.job-stepper button,.job-locked-link) {
+  padding: 0;
+  border: 1px solid #41453e;
+  border-radius: 3px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 1px;
+  color: var(--brass);
+  background: #252926;
+  box-shadow: none;
+  font: 500 21px/1 var(--sans);
+  min-width: 0;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.stage-shell .homestead :is(.job-stepper .job-details,.job-locked-link) {
+  font: 13px/1.3 var(--sans);
+  color: var(--ivory);
+  border-color: transparent;
+  background: transparent;
+}
+.stage-shell .homestead .job-stepper button:disabled {
+  color: #898d83;
+  background: transparent;
+  opacity: 1;
+}
+.stage-shell .homestead :is(.job-stepper button,.job-locked-link):enabled:hover {
+  border-color: #735935;
+  background: #332e23;
+}
+.homestead .job-locked-link small { color: var(--ash); font-size: 12px; }
+.homestead .job-stepper b { color: var(--brass); font-weight: 500; white-space: nowrap; }
+.homestead .job-details[data-many] b { font-size: 11px; }
+.homestead .specialist-jobs {
+  display: flex;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.stage-shell .homestead .camp-arrangements {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+}
+.stage-shell .homestead .camp-arrangements button {
+  flex: auto;
+  padding: 5px;
+  text-align: center;
+  min-height: 44px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  font-size: 13px;
+  color: #d9d8ce;
+}
+.stage-shell .homestead .camp-arrangements button.care-active { color: #8ac5be; }
+@container homestead (max-height: 520px) {
+  .stage-shell .homestead .specialist-jobs { display: none; }
+  .stage-shell .homestead .gather-dock { padding: 7px 12px; gap: 5px; }
+  .stage-shell .homestead .gather-option { padding-block: 3px; }
+  .stage-shell .homestead .gather-option > .action-button { min-height: 44px; }
+  .stage-shell .homestead .town-trigger b { font-size: 21px; }
+  .stage-shell .homestead .gather-dock .supply-balance { padding: 6px; }
+  .stage-shell .homestead .camp-arrangements button { min-height: 36px; }
+}
+
+/* A narrow or shallow frame keeps four resources visible at once. */
+@container homestead (max-width: 959px) or (max-height: 390px) {
+  .stage-shell .homestead .specialist-jobs { display: none; }
+  .stage-shell .homestead .gather-dock {
+    padding: 6px 9px;
+    gap: 5px;
+  }
+  .stage-shell .homestead .gather-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .stage-shell .homestead .gather-option { flex-direction: column; gap: 2px; padding: 0; }
+  .stage-shell .homestead .gather-option > .action-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    padding: 1px;
+    gap: 1px;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+  }
+  .stage-shell .homestead .gather-option > .action-button small { font-size: 11px; }
+  .stage-shell .homestead .gather-option > .action-button > .ink-icon { display: none; }
+  .stage-shell .homestead .gather-option .gather-stock { display: block; text-align: center; font-size: 12px; }
+  .stage-shell .homestead .gather-option .has-wait .wait-indicator {
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+  }
+  .homestead .job-stepper {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 26px 38px;
+    gap: 2px;
+  }
+  .stage-shell .homestead :is(.job-stepper button,.job-locked-link) {
+    width: 100%; min-height: 0;
+  }
+  .stage-shell .homestead .job-stepper .job-details {
+    grid-area: 1 / 1 / 2 / -1;
+    grid-auto-flow: column;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .stage-shell .homestead .gather-option .job-locked-link { min-height: 66px; }
+  .stage-shell .homestead .camp-arrangements button { font-size: 12px; min-height: 36px; }
+  .stage-shell .homestead .gather-dock .supply-balance { padding: 4px 7px; font-size: 12px; }
+  .stage-shell .homestead .town-trigger { gap: 0; }
+  .stage-shell .homestead .town-trigger b { font-size: 20px; }
+  .stage-shell .homestead .gather-dock .dock-heading .eyebrow,
+  .stage-shell .homestead .gather-dock .dock-time { display: none; }
+  .stage-shell .homestead .gather-dock .dock-heading h2 { font-size: 17px; }
+}
+@container homestead ((max-width: 959px) and (min-height: 350px)) or ((max-width: 660px) and (min-height: 270px)) or (max-width: 470px) {
+  .stage-shell .homestead.awakened .camp-world { inset: 0 0 148px; }
+  .stage-shell .homestead .gather-dock {
+    inset: auto 0 0;
+    width: 100%;
+    height: 148px;
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
+  .stage-shell .homestead[data-settled] .camp-world { bottom: 258px; }
+  .stage-shell .homestead[data-settled] .gather-dock { height: 258px; }
+}
+@container homestead ((max-width: 660px) and (max-height: 421px)) or
+           ((min-width: 661px) and (max-height: 349px)) {
+  .stage-shell .homestead .gather-dock { gap: 3px; padding: 3px 6px; }
+  .stage-shell .homestead .gather-option > .action-button { height: 41px; min-height: 41px; }
+  .stage-shell .homestead .gather-option .gather-stock { display: none; }
+  .stage-shell .homestead .gather-option .has-wait .wait-indicator { bottom: 3px; }
+  .stage-shell .homestead .job-stepper { grid-template-rows: 20px 32px; }
+  .stage-shell .homestead .gather-option .job-locked-link { min-height: 54px; }
+  .stage-shell .homestead .town-trigger > span { line-height: 1.25; }
+  .stage-shell .homestead .town-trigger b { font-size: 17px; }
+  .stage-shell .homestead .dock-heading .page-turn select { min-height: 30px; }
+  .stage-shell .homestead .gather-dock .supply-balance { padding: 2px 5px; font-size: 11px; }
+  .stage-shell .homestead .camp-arrangements button { font-size: 11px; min-height: 30px; padding: 3px; }
+}
+@container homestead (max-width: 660px) and (max-height: 421px) and (min-height: 270px) {
+  .stage-shell .homestead.awakened .camp-world { bottom: 117px; }
+  .stage-shell .homestead .gather-dock { height: 117px; }
+  .stage-shell .homestead[data-settled] .camp-world { bottom: 207px; }
+  .stage-shell .homestead[data-settled] .gather-dock { height: 207px; }
+}
+@container homestead (min-width: 471px) and (max-height: 269px) {
+  .stage-shell .homestead.awakened .camp-world { right: 304px; }
+  .stage-shell .homestead .gather-dock { width: 304px; }
+  .stage-shell .homestead .town-trigger > span + span,
+  .stage-shell .homestead .town-trigger > span + span small { font-size: 11px; }
+  .stage-shell .homestead .job-stepper .job-details { font-size: 11px; }
+  .stage-shell .homestead .dock-heading > span { max-width: 74px; }
+}
+@container clearing (max-width: 289px) {
+  .stage-shell .homestead .valley-actions .fuel-cost { display: none; }
+  .stage-shell .homestead .valley-actions .scene-hotspot { padding-inline: 0; }
+}
+@container homestead (min-width: 471px) and (max-height: 205px) {
+  .stage-shell .homestead .gather-dock { gap: 1px; padding-block: 0; }
+  .stage-shell .homestead .gather-option > .action-button { height: 36px; min-height: 36px; }
+  .stage-shell .homestead .job-stepper { grid-template-rows: 18px 28px; }
+  .stage-shell .homestead .gather-option .job-locked-link { min-height: 48px; }
+  .stage-shell .homestead .camp-arrangements button { min-height: 26px; }
+}
+@container homestead (min-width: 471px) and (max-height: 175px) {
+  .stage-shell .homestead .dock-heading .page-turn select { height: 31px; }
+  .stage-shell .homestead .gather-option { gap: 0; }
+  .stage-shell .homestead .gather-option > .action-button { height: 25px; min-height: 25px; }
+  .stage-shell .homestead .job-stepper { grid-template-rows: 17px 27px; gap: 1px; }
+  .stage-shell .homestead .gather-option .action-button small { display: none; }
+  .stage-shell .homestead .town-trigger b { font-size: 15px; }
+  .stage-shell .homestead .gather-dock .supply-balance { padding-block: 1px; }
+  .stage-shell .homestead .gather-option .job-locked-link { min-height: 45px; }
+}
+@container homestead (max-width: 360px) {
+  .stage-shell .homestead .dock-heading > span { max-width: 74px; }
+  .stage-shell .homestead .job-stepper .job-details { font-size: 11px; }
+  .homestead .job-details[data-many] span { display: none; }
+  .stage-shell .homestead .town-trigger > span + span,
+  .stage-shell .homestead .town-trigger > span + span small { font-size: 11px; }
+}

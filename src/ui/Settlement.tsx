@@ -14,6 +14,7 @@ import {
   RESERVE,
   UPGRADES,
   available,
+  away,
   beds,
   jobAvailable,
   jobRate,
@@ -24,6 +25,7 @@ import {
 import { useDispatchGame, useGame } from "../store/hooks.ts";
 import { perform } from "../store/slices/gameSlice.ts";
 import { InkIcon } from "./InkIcon.tsx";
+import { Rescue } from "./Rescue.tsx";
 const numbers = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
 const fmt = (n: number) => numbers.format(n);
 const compact = (n: number) =>
@@ -35,13 +37,14 @@ const facilityName = (id: string) => BUILDINGS.find((b) => b.id === id)!.name;
 function useStaffing(job: Job) {
   const count = useGame((s) => s.town.jobs[job]);
   const free = useGame(available);
+  const waiting = useGame((s) => !!s.event);
   const dispatch = useDispatchGame();
   function setCount(value: number) {
     const next = Math.min(free + count, Math.max(0, value));
     if (Number.isSafeInteger(value) && next !== count)
       dispatch(perform({ type: "assign", job, count: next }));
   }
-  return { count, free, setCount };
+  return { count, free, waiting, setCount };
 }
 
 export function JobStepper({
@@ -51,7 +54,7 @@ export function JobStepper({
   job: (typeof JOBS)[number];
   open: () => void;
 }) {
-  const { count, free, setCount } = useStaffing(job.id);
+  const { count, free, waiting, setCount } = useStaffing(job.id);
   const ready = useGame((s) => jobAvailable(s, job.id));
   const alone = useGame((s) => population(s) === 1);
   const automatic = useGame((s) => s.town.automatic);
@@ -72,7 +75,7 @@ export function JobStepper({
       <button
         aria-label={`减少${job.name}人数`}
         title={count ? `调回 1 人${manual}` : "这个岗位还没有居民"}
-        disabled={!count}
+        disabled={waiting || !count}
         onClick={() => setCount(count - 1)}
       >
         −
@@ -86,7 +89,7 @@ export function JobStepper({
         aria-haspopup="dialog"
         title={`${job.name} ${fmt(count)} 人，点此批量调岗`}
       >
-        <span>{job.name}</span> <b>{count < 10000000 ? count : compact(count)}人</b>
+        <span>{job.name}</span> <b>{compact(count)}人</b>
       </button>
       <button
         aria-label={`增加${job.name}人数`}
@@ -97,7 +100,7 @@ export function JobStepper({
               ? "等居民搬来"
               : "先从其他岗位调回人手"
         }
-        disabled={!free}
+        disabled={waiting || !free}
         onClick={() => setCount(count + 1)}
       >
         +
@@ -106,27 +109,50 @@ export function JobStepper({
   );
 }
 
+function netStock(s: Parameters<typeof residentWork>[0], id: Resource, rate: number) {
+  const change = Math.min(rate, (CAPS[id] - s.resources[id]) * 60);
+  return Math.abs(change) < .000001 ? 0 : change;
+}
+
+export function SupplyBalance() {
+  const s = useGame((state) => state);
+  const { rates, short } = residentWork(s);
+  return (
+    <div className="supply-balance">
+      <span>净变化 / 分</span>
+      {(["food", "water"] as const).map((id) => {
+        const rate = netStock(s, id, rates[id] || 0);
+        const depleted = short.includes(id);
+        return (
+          <span key={id} data-loss={rate < 0 || depleted || undefined}>
+            {RESOURCE_NAMES[id]} <b>{depleted ? "不足" : `${rate > 0 ? "+" : ""}${fmt(rate)}`}</b>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TownButton({ open }: { open: () => void }) {
-  const count = useGame(population);
-  const capacity = useGame(beds);
-  const free = useGame(available);
-  const blocked = useGame((s) => residentWork(s).blocked);
-  const automatic = useGame((s) => s.town.automatic);
-  const notice =
-    count === 1
-      ? blocked || "等居民"
-      : automatic
-        ? "自动分工"
-        : `待分配 ${compact(free)}`;
+  const s = useGame((state) => state);
+  const count = population(s);
+  const capacity = beds(s);
+  const free = available(s);
+  const { blocked, batch } = residentWork(s);
+  const { automatic, growthSeconds } = s.town;
+  const growth = blocked || `${INTERVAL - growthSeconds}秒后 +${compact(batch)}人`;
+  const summary = `人口 ${fmt(count)} / ${fmt(capacity)}，待分配 ${fmt(free)} 人${blocked ? "，" + blocked : ""}`;
   return (
     <button
       className="town-trigger"
       data-camp-view="town"
+      aria-haspopup="dialog"
       onClick={open}
-      title={`人口 ${fmt(count)} / ${fmt(capacity)}，待分配 ${fmt(free)} 人${blocked ? "，" + blocked : ""}`}
+      aria-label={`打开人口册，${summary}${automatic ? "，自动分工已开启" : ""}`}
+      title={summary}
     >
-      人口 {compact(count)}
-      {capacity < 1000 ? "/" + capacity : ""} <small>{notice} ›</small>
+      <span>人口 <b>{fmt(count)}</b> <small>{automatic ? "自动分工" : `待分配 ${compact(free)}`} ›</small></span>
+      <span>住房 {count < 100000 ? count : compact(count)} / {capacity < 100000 ? capacity : compact(capacity)} <small>{growth}</small></span>
     </button>
   );
 }
@@ -232,7 +258,7 @@ function JobCount({
   follow: Follow;
 }) {
   const info = JOBS.find((j) => j.id === job)!;
-  const { count, free, setCount } = useStaffing(job);
+  const { count, free, waiting, setCount } = useStaffing(job);
   const rate = useGame((s) => jobRate(s, info));
   const open = useGame((s) => jobAvailable(s, job));
   const stopped = useGame(
@@ -260,7 +286,7 @@ function JobCount({
           <div className="job-adjust">
             <button
               aria-label={`减少${info.name}人数`}
-              disabled={!count}
+              disabled={waiting || !count}
               onClick={() => set(count - step)}
             >
               −
@@ -269,6 +295,7 @@ function JobCount({
               aria-label={`${info.name}人数`}
               type="text"
               inputMode="numeric"
+              disabled={waiting}
               value={draft ?? String(count)}
               onFocus={(e) => e.target.select()}
               onChange={(e) => {
@@ -285,7 +312,7 @@ function JobCount({
             />
             <button
               aria-label={`增加${info.name}人数`}
-              disabled={!free}
+              disabled={waiting || !free}
               onClick={() => set(count + step)}
             >
               +
@@ -305,9 +332,11 @@ function JobCount({
 export function Town({
   follow,
   priority,
+  plate,
 }: {
   follow: Follow;
   priority: string;
+  plate: string;
 }) {
   const dispatch = useDispatchGame();
   const s = useGame((state) => state);
@@ -315,6 +344,7 @@ export function Town({
     capacity = beds(s),
     free = available(s);
   const housing = nextHousing(s);
+  const deployed = away(s);
   const { rates, demand, short, need, batch, blocked, construction } =
     residentWork(s);
   const [step, setStep] = useState(1);
@@ -328,9 +358,9 @@ export function Town({
   const ordered = first ? [first, ...JOBS.filter((j) => j !== first)] : JOBS;
   const overview = (
     <>
-      <div className="town-hero">
+      <div className="town-hero" style={{ backgroundImage: `linear-gradient(95deg, #101313f2 8%, #101313a3), url("${import.meta.env.BASE_URL}art/valley-${plate}.webp")` }}>
         <div>
-          <small>{townName(s)} · 总人口</small>
+          <small>{townName(s)} · 总人口{deployed > 0 && ` · 随队 ${fmt(deployed)} 人`}</small>
           <h3>{fmt(count)} 人</h3>
         </div>
         <div className="population-space">
@@ -353,6 +383,8 @@ export function Town({
           <button className="town-link" onClick={() => follow("camp", "fire")}>
             添柴后恢复增长 ›
           </button>
+        ) : blocked === "为归队留床" ? (
+          "空房已为归队的人预留。可在本页末尾调整安置方案。"
         ) : blocked === "住房已满" ? (
           housing ? (
             "升级住宅可继续增加人口。"
@@ -364,7 +396,7 @@ export function Town({
             "营造队正在扩建住宅。"
           )
         ) : (
-          `篝火燃着、有空房且粮水够用一分钟时，每 ${INTERVAL} 秒增加一批人口。`
+          `有火、有空房且粮水够用一分钟时，每 ${INTERVAL} 秒增加人口。`
         )}
       </div>
       {housing && count >= capacity && (
@@ -383,6 +415,7 @@ export function Town({
           </h3>
           <button
             data-town-auto
+            disabled={!!s.event}
             aria-pressed={automatic}
             onClick={() =>
               dispatch(perform({ type: "auto-jobs", enabled: !automatic }))
@@ -391,8 +424,8 @@ export function Town({
             自动分工 {automatic ? "开" : "关"}
           </button>
         </div>
-        <div className="town-steps">
-          <small>调整人数</small>
+        <div className="town-steps" role="group" aria-label="每次调动人数">
+          <small>每次调动</small>
           {[1, 10, 100, 1000].map((n) => (
             <button
               key={n}
@@ -403,16 +436,17 @@ export function Town({
             </button>
           ))}
         </div>
-        {first && jobAvailable(s, first.id) && (
+        {(!first || jobAvailable(s, first.id)) && (
           <p className="job-hint">
             {count === 1
               ? `目前只有你，等居民搬来后就能分工。人口增长 · ${growth}`
               : free
-                ? "点 + 派人工作，点 − 调回人手。也可以直接输入人数。"
+                ? "点 + 派人，点 − 调回。也可直接输入人数。"
                 : "人手已分完。先在原岗位点 −，再到新岗位点 +。"}
             {automatic && "手动调人会关闭自动分工。"}
           </p>
         )}
+        <SupplyBalance />
         {ordered.map(({ id }) => (
           <JobCount
             key={id}
@@ -453,10 +487,7 @@ export function Town({
         <div className="town-stocks">
           {(["food", "water", "wood", "stone", "knowledge"] as Resource[]).map(
             (id) => {
-              const rate = Math.min(
-                rates[id] || 0,
-                (CAPS[id] - s.resources[id]) * 60,
-              );
+              const rate = netStock(s, id, rates[id] || 0);
               return (
                 <div key={id}>
                   <span>{RESOURCE_NAMES[id]}</span>
@@ -491,6 +522,7 @@ export function Town({
       ).map((p) => (
         <UpgradeLink key={p.id} plan={p} follow={follow} />
       ))}
+      <Rescue />
     </div>
   );
 }
