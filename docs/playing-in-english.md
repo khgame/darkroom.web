@@ -21,6 +21,14 @@ Click **在房间里醒来** to wake up, then **点燃篝火** to light the fire
 
 ![The camp with a lit fire, the cabin on the left and the gathering controls on the right](images/camp.jpg)
 
+## Open the door to visitors
+
+Once the shelter is built, click **人口** above the gathering controls. The first number includes you. Choose **邀请入住** to welcome a guest for two food and two water. New residents start on woodcutting. Use the dropdown to switch to stone gathering, farming, water collection, study or rest.
+
+Build the workbench and visit the forest. When the next visitor needs a bed, select **查看升级** and build the loft with 14 wood and 6 stone. It lifts the housing limit from two to four. A later housing upgrade makes room for seven.
+
+Workers leave two food and two water in reserve. If you see **缺饭水**, gather more supplies. Work resumes automatically. You can finish both chapters alone as well.
+
 ## Play from the keyboard
 
 Press <kbd>/</kbd> to open the command box. Enter one command at a time. Actions have cooldowns and use the same resources as the buttons.

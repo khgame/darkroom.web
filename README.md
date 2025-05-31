@@ -23,9 +23,9 @@
 
 ## 从一间黑屋，到山那头的信号
 
-| [![营地实机画面，木屋前的篝火已经点亮，右侧可以采集和安排补给](docs/images/camp.jpg)](docs/images/camp.jpg) | [![远方实机画面，旧纸地图上标着林缘、河岸、失落旧镇等七处可探索地区](docs/images/explore.jpg)](docs/images/explore.jpg) |
+| [![营地实机画面，人口增加到三人，屋前出现了菜地，右侧可以打开人口册](docs/images/camp.jpg)](docs/images/camp.jpg) | [![远方实机画面，旧纸地图上标着林缘、河岸、失落旧镇等七处可探索地区](docs/images/explore.jpg)](docs/images/explore.jpg) |
 | :--- | :--- |
-| **留住火种**　用木石搭起避难所。集水器、菜园和伐木装置开始运转后，你才有余力离开营地。 | **走出林缘**　从七处地点带回知识和旧物。把失声的收音机拆成元件，给营地接上电。 |
+| **把营地变成家**　给阿禾留一张床，让她去采石。等你从林缘回来，手里的木材和她搬回的石头，正好能给下一个人搭间阁楼。 | **走出林缘**　从七处地点带回知识和旧物。把失声的收音机拆成元件，给营地接上电。 |
 
 第一章要找回三枚印记，守住信标亮起的 90 秒。第二章有 28 段旅途和 3 个结局。走完主线，还可以回河岸、旧镇和观星台，看看当年遇到的人过得如何。
 
@@ -33,7 +33,10 @@
 
 1. [打开游戏](https://khgame.github.io/darkroom.web/)，选 **在房间里醒来**。手边有 6 份木材，用 3 份点燃篝火。
 2. 收集 **12 木材和 6 石料**，点木屋建避难所。缺什么就点建设册里的材料，或选「按蓝图备料」。
-3. 再用 **16 木材和 8 石料** 搭工作台。去「远方」探索林缘，把带回的知识用在第一项研究上。
+3. 避难所建好后，点 **人口**。用 2 份食物、2 份清水请阿禾住下。她会先去伐木，你可以分头采石，凑齐 **16 木材和 8 石料** 做工作台。
+4. 到「远方」探索林缘。遇到小桐后，回来把避难所升级成阁楼，添两张床。让一位居民在工作台研习，出门时也能积累知识。
+
+[人口册里的五种工作](docs/field-guide.md#人口与扩建)各有用途。床位从 2 张扩到 4 张，最后能住 7 人（含你），集水器、菜园和伐木装置也能升级。只想独自探索，照样可以走完两章。
 
 迷路时点「翻开目标」。喜欢敲命令，可以按 <kbd>/</kbd> 输入 `采集木材` 或 `探索 林缘`。随时按 <kbd>Space</kbd> 暂停。
 
@@ -59,7 +62,7 @@ npm run build
 npm run test:site
 ```
 
-[GitHub Pages 工作流](.github/workflows/pages.yml) 在 `main` 更新后构建游戏，检查点火、采集、存档恢复和场景加载，再发布到项目子路径。[复现发布检查](docs/testing/README.md) · [部署到 Cloudflare](docs/cloudflare.md)
+[GitHub Pages 工作流](.github/workflows/pages.yml) 在 `main` 更新后构建游戏，检查点火、采集、场景加载、旧档迁移和居民换岗，再发布到项目子路径。[复现发布检查](docs/testing/README.md) · [部署到 Cloudflare](docs/cloudflare.md)
 
 ## 参与制作
 
@@ -68,6 +71,7 @@ npm run test:site
 | 想了解什么 | 从哪里读起 |
 | --- | --- |
 | 一秒钟里，营地发生了什么 | [规则引擎](src/game/engine.ts) · [计时与暂停](src/game/runtime.ts) · [状态与界面](src/ARCHITECTURE.md) |
+| 居民怎样上工、吃饭和扩建 | [来客、岗位和升级条件](src/game/settlement.ts) · [从第一夜到七人小城的测试](tests/settlement.test.mjs) |
 | 怎样增加建筑、旧物或故事 | [资源与科技](src/game/content.ts) · [人物和旧物](src/game/rpg-content.ts) · [旧地回访](src/game/return-stories.ts) |
 | 一张插画怎样变成可操作的场景 | [营地组件](src/ui/Camp.tsx) · [木刻美术设定](docs/art-direction.md) · [插画来源](public/art/README.md) |
 
