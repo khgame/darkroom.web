@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+
+// Pass a deployment path for the local build, or the full URL of a live site.
+const target = process.argv[2] ?? "/";
+const server = target.startsWith("/")
+  ? await preview({ base: target, preview: { host: "127.0.0.1", port: 0, open: false } })
+  : null;
+
+async function checkGame(browser, url, width, height) {
+  const touch = width < 700;
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: touch,
+    isMobile: touch,
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    if (/^https?:/.test(request.url()) && !request.url().startsWith(url.href))
+      errors.push(`Outside game directory: ${request.url()}`);
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
+  });
+  page.on("requestfailed", (request) => errors.push(`Failed: ${request.url()}`));
+  page.setDefaultTimeout(12000);
+
+  async function activate(selector) {
+    const control = page.locator(selector);
+    if (touch) await control.tap();
+    else await control.click();
+    assert.deepEqual(await page.evaluate(() => [scrollX, scrollY]), [0, 0]);
+  }
+  async function checkArt(selector) {
+    await page.locator(selector).evaluate((image) => image.decode());
+  }
+
+  try {
+    await page.goto(url.href);
+    await checkArt(".intro-visual img");
+    await activate("[data-action=start]");
+    await checkArt(".camp-picture img");
+    await activate("[data-action=fire]");
+    const wood = page.locator('[data-action="gather:wood"] .gather-stock');
+    const before = Number(await wood.textContent());
+    await activate('[data-action="gather:wood"]');
+    const after = Number(await wood.textContent());
+    assert.ok(after > before, "Gathering should increase the wood supply");
+    await activate("[data-action=pause]");
+    await page.reload();
+    await page.locator("[data-action=resume]").waitFor();
+    await page.locator(".camp-stage.fire-lit").waitFor();
+    assert.equal(Number(await wood.textContent()), after, "Saved wood supply");
+    await activate("[data-tab=explore]");
+    await checkArt(".map-art");
+    await activate("[data-tab=character]");
+    await checkArt(".attribute-portrait img");
+    await activate("[data-tab=camp]");
+    await activate("[data-action=resume]");
+    await page.locator("[data-action=pause]").waitFor();
+    assert.deepEqual(errors, []);
+    console.log(`Passed ${width}x${height} ${url.href}`);
+  } finally {
+    await page.close();
+  }
+}
+
+try {
+  const url = new URL(server ? server.resolvedUrls.local[0] : target);
+  assert.ok(url.pathname.endsWith("/"), "Use a site URL ending with /");
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    await checkGame(browser, url, 1280, 800);
+    await checkGame(browser, url, 390, 844);
+    await checkGame(browser, url, 320, 568);
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await server?.close();
+}
