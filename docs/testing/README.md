@@ -14,7 +14,7 @@ npm run build -- --base=/darkroom.web/
 npm run test:site -- /darkroom.web/
 ```
 
-最后一步用 Vite 临时托管刚构建的 `dist`，在 1280×800 的桌面和 390×844、320×568 的触摸模拟视口分别开新档。依次检查开场插画、点火、采集、暂停、刷新恢复、地图、人物立绘和继续游戏。脚本也会从零备料建避难所，等人口增长后把存档转成旧版格式，用导入按钮迁移数据，安排一人采石，刷新并检查人数与升级入口，还会检查资源请求是否越过部署目录。
+最后一步用 Vite 临时托管刚构建的 `dist`，在 1280×800 的桌面和 390×844、320×568 的触摸模拟视口分别开新档。依次检查开场插画、点火、采集、暂停、刷新恢复、地图、人物立绘和继续游戏。在远方点旧镇的问号，沿着线索回到河岸，核对首探收益和搜索限制。脚本也会从零备料建避难所，等人口增长后把存档转成旧版格式，用导入按钮迁移数据，安排一人采石，刷新并检查人数与升级入口，还会检查资源请求是否越过部署目录。
 
 - 验证站点根目录时，先运行 `npm run build`，再执行 `npm run test:site`。
 - 核对已发布版本时，运行 `npm run test:site -- https://khgame.github.io/darkroom.web/`。每种尺寸都使用独立的浏览器环境，关闭后丢弃试玩进度。
@@ -29,6 +29,8 @@ npm run test:site -- /darkroom.web/
 - `npm run test:simulation`、`npm run test:hour`和`npm run test:return`验证自然资源路线可达；模拟不会证明实际玩家的体验时长。
 - `node scripts/rpg-playthrough.mjs` 检查拾荒、电学与三条支线。
 - `npm run test:return -- --arranged` 对比批次采集和原路线的资源与用时。
+
+`node --test tests/exploration.test.mjs` 检查返回时结算线索与入库数量、营地岗位增产、熟路风险、旧档路线、印记追踪和取消信标后的退款。
 
 `node --test tests/settlement.test.mjs` 检查增长条件、住房成本、分工、补给、旧档迁移和重开。完整路线在三个世界里从开局物资出发，升级住宅、发展生产和开启自动分工，走完两章并确认人口超过一万。另有单独构造的百万人口用例，检查供给、扩建、增长和存档体积。
 

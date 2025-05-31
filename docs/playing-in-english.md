@@ -31,6 +31,14 @@ Use **自动分工** to assign workers automatically as the town grows. To move 
 
 With two people and a workbench, spend 14 wood and 6 stone on a loft (**阁楼**) to expand from 4 places to 16. The next upgrade (**长街**) raises capacity to 64 and unlocks builders (**营造**). Each extra place costs 2 wood and 1 stone. Keep lumberjacks and stone gatherers at work and the town can grow into the thousands.
 
+## Follow the map
+
+Light the fire and open **远方**. Scout **林缘** (forest) to improve woodcutting and find the quarry, or **河岸** (river) to improve water collection and find the old town and marsh. Each first visit to one of these two starting areas brings three knowledge. The quarry improves stone gathering and the marsh improves farming. Each improvement adds one unit per worker per minute.
+
+Select a question mark to see where to scout first. A hollow diamond points to a technology you still need. Follow the river to the old town, observatory and rift for the three seals. Press **印记** to track the next one. Short screens can switch between the map (**看地图**) and details (**看详情**).
+
+Each location has three field notes. After the third, supply trips take 20% less time and carry 25% less risk, but yield only one knowledge. **搜索旧物** searches a previously visited site for salvage. Open **沿途见闻** to check what actually made it into storage.
+
 ## Play from the keyboard
 
 Press <kbd>/</kbd> to open the command box. Enter one command at a time. Actions have cooldowns and use the same resources as the buttons.
