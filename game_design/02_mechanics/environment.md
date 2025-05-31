@@ -203,39 +203,39 @@ function exploreLocation(
 ): ExplorationResult {
   const location = gameState.locations.get(locationId);
   if (!location) return { success: false, message: "位置不存在。" };
-  
+
   // 检查位置当前探索状态
   if (location.discoveryStatus === DiscoveryStatus.Unknown) {
     return { success: false, message: "你不知道这个地方在哪里。" };
   }
-  
+
   // 计算探索时间和能量消耗
   const baseTime = 30; // 基础30分钟
   const timeModifier = getTimeModifier(location, gameState.currentTime, gameState.weather);
   const exploreTime = baseTime * timeModifier;
-  
+
   const energyCost = 10 * location.terrain.movementCost;
-  
+
   // 检查玩家能量
   if (player.energy < energyCost) {
     return { success: false, message: "你太疲惫了，无法探索这个区域。" };
   }
-  
+
   // 消耗能量
   player.energy -= energyCost;
-  
+
   // 生成探索结果
   const discoveries = generateDiscoveries(location, player.skills);
-  
+
   // 更新位置状态
   updateLocationDiscoveryStatus(location, discoveries);
-  
+
   // 触发可能的事件
   const events = triggerExplorationEvents(location, player);
-  
+
   // 生成探索描述
   const description = generateExplorationDescription(location, discoveries, events);
-  
+
   return {
     success: true,
     timeElapsed: exploreTime,
@@ -378,21 +378,21 @@ function updateWeather(
 ): WeatherChangeResult | null {
   const currentWeather = gameState.currentWeather;
   const region = gameState.regions.get(gameState.player.currentRegion);
-  
+
   // 检查当前天气已持续时间
   gameState.weatherDuration += deltaTime;
-  
+
   // 未达到最小持续时间，不变化
   if (gameState.weatherDuration < currentWeather.duration[0] * 60) {
     return null;
   }
-  
+
   // 计算天气变化概率
   const baseChangeProbability = calculateWeatherChangeProbability(
     gameState.weatherDuration,
     currentWeather.duration
   );
-  
+
   // 考虑季节、区域、时间等因素
   const adjustedProbability = applyWeatherChangeModifiers(
     baseChangeProbability,
@@ -400,12 +400,12 @@ function updateWeather(
     region,
     gameState.currentTime
   );
-  
+
   // 随机决定是否改变天气
   if (Math.random() > adjustedProbability) {
     return null;
   }
-  
+
   // 选择下一个天气
   const nextWeather = selectNextWeather(
     currentWeather,
@@ -413,7 +413,7 @@ function updateWeather(
     region,
     gameState.temperature
   );
-  
+
   // 生成天气变化描述
   const description = generateWeatherChangeDescription(
     currentWeather,
@@ -421,11 +421,11 @@ function updateWeather(
     gameState.currentTime,
     region
   );
-  
+
   // 更新游戏状态
   gameState.currentWeather = nextWeather;
   gameState.weatherDuration = 0;
-  
+
   return {
     oldWeather: currentWeather,
     newWeather: nextWeather,
@@ -458,7 +458,7 @@ interface GameTime {
   minute: number;          // 分钟
   totalMinutes: number;    // 总分钟数(用于计算)
   dayPhase: DayPhase;      // 日间阶段
-  
+
   // 方法
   advance(minutes: number): TimeChangeResult;
   formatTime(): string;    // 格式化时间显示
@@ -543,41 +543,41 @@ interface AttributeEffect {
   ): void {
     // 基础环境温度
     let environmentTemp = environment.baseTemperature;
-    
+
     // 应用天气修正
     environmentTemp += environment.currentWeather.temperatureOffset;
-    
+
     // 应用时间修正
     environmentTemp += getTimeTemperatureOffset(environment.currentTime);
-    
+
     // 应用区域修正
     environmentTemp += getRegionTemperatureOffset(environment.currentRegion);
-    
+
     // 计算温差
     const tempDifference = environmentTemp - player.bodyTemperature;
-    
+
     // 基础体温变化率
     let tempChangeRate = tempDifference * 0.02;
-    
+
     // 应用衣物保温效果
     tempChangeRate *= getClothingTemperatureModifier(player.equipment);
-    
+
     // 应用庇护所效果
     tempChangeRate *= getShelterTemperatureModifier(player.currentShelter);
-    
+
     // 应用状态效果
     tempChangeRate *= getStatusTemperatureModifier(player.statuses);
-    
+
     // 计算实际体温变化
     const actualChange = tempChangeRate * deltaTime;
-    
+
     // 更新玩家体温
     player.bodyTemperature = clamp(
       player.bodyTemperature + actualChange,
       MIN_BODY_TEMPERATURE,
       MAX_BODY_TEMPERATURE
     );
-    
+
     // 检查危险体温
     checkTemperatureEffects(player);
   }
@@ -592,22 +592,22 @@ interface AttributeEffect {
   ): number {
     // 基础视野
     let visibility = baseVisibility;
-    
+
     // 应用时间修正
     visibility *= getDayPhaseVisibilityModifier(environment.currentTime.dayPhase);
-    
+
     // 应用天气修正
     visibility *= environment.currentWeather.visibilityModifier;
-    
+
     // 应用地形修正
     visibility *= environment.currentTerrain.visibility;
-    
+
     // 应用光源修正
     visibility *= getLightSourceVisibilityBonus(playerEquipment, environment);
-    
+
     // 应用状态修正
     visibility *= getStatusVisibilityModifier(player.statuses);
-    
+
     return clamp(visibility, MIN_VISIBILITY, MAX_VISIBILITY);
   }
   ```
@@ -620,24 +620,24 @@ interface AttributeEffect {
     deltaTime: number
   ): HazardEvent[] {
     const results: HazardEvent[] = [];
-    
+
     terrain.hazards.forEach(hazard => {
       // 计算触发概率
       const triggerChance = hazard.probability * (deltaTime / 60); // 转换为每分钟概率
-      
+
       // 随机检查是否触发
       if (Math.random() < triggerChance) {
         // 生成危险事件
         const event = generateHazardEvent(hazard, player);
-        
+
         // 应用效果
         applyHazardEffects(hazard.effects, player);
-        
+
         // 记录结果
         results.push(event);
       }
     });
-    
+
     return results;
   }
   ```
@@ -654,34 +654,34 @@ function calculateResourceAvailability(
 ): number {
   const baseAvailability = location.resourceDensity[resourceId] || 0;
   if (baseAvailability <= 0) return 0;
-  
+
   let availability = baseAvailability;
-  
+
   // 应用季节修正
   const seasonMod = getSeasonResourceModifier(
     resourceId,
     environmentalConditions.season
   );
   availability *= seasonMod;
-  
+
   // 应用天气修正
   const weatherMod = environmentalConditions.currentWeather.resourceModifiers[resourceId] || 1.0;
   availability *= weatherMod;
-  
+
   // 应用时间修正
   const timeMod = getTimeResourceModifier(
     resourceId,
     environmentalConditions.currentTime.dayPhase
   );
   availability *= timeMod;
-  
+
   // 应用资源枯竭修正
   const depletionMod = getResourceDepletionModifier(
     resourceId,
     location.harvestHistory
   );
   availability *= depletionMod;
-  
+
   return Math.max(0, availability);
 }
 ```
@@ -697,40 +697,40 @@ function updateResourceRegeneration(
   // 遍历位置所有资源
   Object.keys(location.resourceDensity).forEach(resourceId => {
     const resourceDef = getResourceDefinition(resourceId);
-    
+
     // 检查资源是否可再生
     if (!resourceDef.regeneration) return;
-    
+
     // 获取当前采集历史
     const harvestHistory = location.harvestHistory[resourceId] || {
       lastHarvestTime: 0,
       totalHarvested: 0,
       currentLevel: location.resourceDensity[resourceId]
     };
-    
+
     // 已达最大值，不需要再生
     if (harvestHistory.currentLevel >= location.resourceDensity[resourceId]) {
       return;
     }
-    
+
     // 计算再生速率
     let regenRate = resourceDef.regeneration.baseRate;
-    
+
     // 应用环境修正
     regenRate *= getEnvironmentalRegenModifier(
       resourceId,
       environmentalConditions
     );
-    
+
     // 计算实际再生量
     const actualRegen = regenRate * (deltaTime / (60 * 24)); // 转换为天为单位
-    
+
     // 更新资源等级
     harvestHistory.currentLevel = Math.min(
       harvestHistory.currentLevel + actualRegen,
       location.resourceDensity[resourceId]
     );
-    
+
     // 保存回历史记录
     location.harvestHistory[resourceId] = harvestHistory;
   });
@@ -749,13 +749,13 @@ function generateEnvironmentDescription(
 ): string {
   // 基础位置描述
   let description = getLocationBaseDescription(location, player.discoveryLevel[location.id]);
-  
+
   // 添加时间描述
   description += ' ' + getTimeDescription(environmentalConditions.currentTime);
-  
+
   // 添加天气描述
   description += ' ' + getWeatherDescription(environmentalConditions.currentWeather);
-  
+
   // 添加环境特效描述
   const effectsDescription = getEnvironmentalEffectsDescription(
     location,
@@ -764,29 +764,29 @@ function generateEnvironmentDescription(
   if (effectsDescription) {
     description += ' ' + effectsDescription;
   }
-  
+
   // 添加可见资源描述
   const visibleResources = getVisibleResources(
     location,
     player.perception,
     environmentalConditions
   );
-  
+
   if (visibleResources.length > 0) {
     description += '\n\n' + generateResourcesDescription(visibleResources);
   }
-  
+
   // 添加可见连接描述
   const visibleConnections = getVisibleConnections(
     location,
     player.exploration[location.id] || 0,
     environmentalConditions
   );
-  
+
   if (visibleConnections.length > 0) {
     description += '\n\n' + generateConnectionsDescription(visibleConnections);
   }
-  
+
   return description;
 }
 ```
@@ -810,4 +810,4 @@ function generateEnvironmentDescription(
 - 一片可收集的药用蘑菇
 
 你注意到不远处有几株结实的树木，适合砍伐获取木材。
-``` 
+```

@@ -144,13 +144,13 @@ function calculateResourceGathering(
   tool: Tool | null,
   playerSkills: Record<string, number>
 ): GatheringResult {
-  
+
   const baseAmount = location.resourceDensity[resourceId] || 0;
   if (baseAmount <= 0) return { success: false, message: "这里没有这种资源可供收集。" };
-  
+
   // 基础收集量
   let amount = baseAmount * (0.5 + Math.random());
-  
+
   // 工具效率加成
   if (tool) {
     if (isToolEffectiveFor(tool, resourceId)) {
@@ -161,22 +161,22 @@ function calculateResourceGathering(
     // 工具耐久度减少
     reduceDurability(tool, getToolWearAmount(resourceId));
   }
-  
+
   // 技能加成
   const relevantSkill = getRelevantSkillFor(resourceId);
   if (playerSkills[relevantSkill]) {
     amount *= (1 + playerSkills[relevantSkill] * 0.05);
   }
-  
+
   // 随机波动
   amount = Math.round(amount * (0.8 + Math.random() * 0.4));
-  
+
   // 确定品质
   const quality = determineResourceQuality(resourceId, qualityBonus, playerSkills);
-  
+
   // 生成描述文本
   const description = generateGatheringDescription(resourceId, amount, quality, tool);
-  
+
   return {
     success: true,
     resource: { resourceId, amount, quality },
@@ -200,14 +200,14 @@ function applyEnvironmentalFactors(
   environmentalConditions: EnvironmentalConditions
 ): GatheringResult {
   let result = {...baseGatheringResult};
-  
+
   // 时间影响
   if (environmentalConditions.time === "night") {
     // 夜间收集惩罚
     result.resource.amount = Math.ceil(result.resource.amount * 0.7);
     result.message += " 在黑暗中收集资源相当困难，你的效率受到了影响。";
   }
-  
+
   // 天气影响
   if (environmentalConditions.weather === "rain") {
     if (result.resource.resourceId === "wood") {
@@ -220,7 +220,7 @@ function applyEnvironmentalFactors(
       result.message += " 雨水让你能更轻松地收集到水资源。";
     }
   }
-  
+
   return result;
 }
 ```
@@ -239,7 +239,7 @@ interface AutoGatherer {
   storageCapacity: number; // 存储容量
   currentStorage: number;  // 当前存储量
   operationalStatus: "idle" | "working" | "full" | "no_resource" | "no_energy";
-  
+
   update(deltaTime: number, location: Location, energyAvailable: number): {
     resourceCollected: number;
     energyUsed: number;
@@ -304,7 +304,7 @@ interface AutoGatherer {
     { "type": "deconstruction", "sourceIds": ["wooden_structure", "tree_trunk"] }
   ]
 }
-``` 
+```
 
 ## 5. 资源存储系统
 
@@ -319,7 +319,7 @@ interface Inventory {
   capacity: WeightCapacity | SlotCapacity; // 容量限制
   items: ResourceInstance[]; // 存储的物品
   accessRestrictions?: AccessRestriction[]; // 访问限制
-  
+
   // 方法
   addItem(item: ResourceInstance): AddItemResult;
   removeItem(itemId: string, quantity: number): RemoveItemResult;
@@ -445,41 +445,41 @@ function applyDecay(
   preservationEffects: PreservationEffect[]
 ): DecayResult[] {
   const results: DecayResult[] = [];
-  
+
   resources.forEach(resource => {
     const resourceDef = getResourceDefinition(resource.resourceId);
     if (!resourceDef.decayProperties?.decayable) return;
-    
+
     // 计算基础衰变率
     let decayRate = resourceDef.decayProperties.baseDecayRate;
-    
+
     // 应用环境修正
     decayRate = applyEnvironmentalDecayModifiers(decayRate, environmentalConditions);
-    
+
     // 应用保存效果
-    const applicableEffects = preservationEffects.filter(effect => 
+    const applicableEffects = preservationEffects.filter(effect =>
       effect.resourceTypes.includes(resource.resourceId)
     );
-    
+
     if (applicableEffects.length > 0) {
       // 选择最有效的保存方法
-      const bestEffect = applicableEffects.reduce((best, current) => 
+      const bestEffect = applicableEffects.reduce((best, current) =>
         current.decayMultiplier < best.decayMultiplier ? current : best
       , { decayMultiplier: 1 });
-      
+
       decayRate *= bestEffect.decayMultiplier;
     }
-    
+
     // 计算实际衰变
     const decayAmount = decayRate * deltaTime;
     if (decayAmount <= 0) return;
-    
+
     // 更新资源状态
     resource.freshness = Math.max(0, resource.freshness - decayAmount);
-    
+
     // 检查衰变阶段
     const currentStage = getCurrentDecayStage(resource, resourceDef);
-    
+
     // 记录结果
     results.push({
       resourceId: resource.resourceId,
@@ -487,7 +487,7 @@ function applyDecay(
       decayStage: currentStage,
       transformed: resource.freshness <= 0
     });
-    
+
     // 彻底衰变的转化
     if (resource.freshness <= 0) {
       const finalStage = resourceDef.decayProperties.decayStages.find(s => s.thresholdPct === 0);
@@ -498,7 +498,7 @@ function applyDecay(
       }
     }
   });
-  
+
   return results;
 }
 ```
@@ -616,59 +616,59 @@ function attemptCrafting(
 ): CraftingResult {
   const recipe = getRecipe(recipeId);
   if (!recipe) return { success: false, message: "未知的配方。" };
-  
+
   // 检查解锁条件
   if (recipe.unlockCondition && !checkUnlockCondition(recipe.unlockCondition, player)) {
     return { success: false, message: "你还没有掌握这个配方。" };
   }
-  
+
   // 检查工作台
   if (recipe.workstation && (!workstation || workstation.type !== recipe.workstation)) {
     return { success: false, message: `需要${getWorkstationName(recipe.workstation)}才能制作。` };
   }
-  
+
   // 检查工具
   if (recipe.tools && !checkTools(recipe.tools, selectedTools)) {
     return { success: false, message: "你没有所需的工具。" };
   }
-  
+
   // 检查原料
   const missingInputs = checkInputs(recipe.inputs, inventory);
   if (missingInputs.length > 0) {
-    return { 
-      success: false, 
-      message: `缺少材料: ${missingInputs.map(m => `${m.name} x${m.missing}`).join(', ')}` 
+    return {
+      success: false,
+      message: `缺少材料: ${missingInputs.map(m => `${m.name} x${m.missing}`).join(', ')}`
     };
   }
-  
+
   // 检查能量
   if (player.energy < recipe.energyCost) {
     return { success: false, message: "你太疲惫了，无法完成这项工作。" };
   }
-  
+
   // 消耗原料
   const consumedInputs = consumeInputs(recipe.inputs, inventory);
-  
+
   // 消耗工具耐久
   const toolResults = useCraftingTools(recipe, selectedTools);
-  
+
   // 消耗能量
   player.energy -= recipe.energyCost;
-  
+
   // 计算产出
   const craftOutputs = calculateOutputs(
-    recipe, 
+    recipe,
     consumedInputs,
     selectedTools,
     player.skills
   );
-  
+
   // 添加到库存
   const addResults = addOutputsToInventory(craftOutputs, inventory);
-  
+
   // 增加技能经验
   const skillGain = addCraftingExperience(player, recipe);
-  
+
   // 生成结果描述
   const description = generateCraftingDescription(
     recipe,
@@ -676,7 +676,7 @@ function attemptCrafting(
     toolResults,
     skillGain
   );
-  
+
   return {
     success: true,
     message: description,
@@ -738,7 +738,7 @@ interface AutoCrafter extends Building {
   inputInventory: Inventory; // 输入仓库
   outputInventory: Inventory; // 输出仓库
   status: AutoCrafterStatus; // 当前状态
-  
+
   update(deltaTime: number, energyAvailable: number): {
     energyUsed: number;
     craftingProgress: number;
@@ -793,34 +793,34 @@ function consumeFood(
   if (!resource.consumableProperties) {
     return { success: false, message: "这个物品不能食用。" };
   }
-  
+
   const props = resource.consumableProperties;
-  
+
   // 饥饿值变化
   if (props.hungerRestoration) {
     player.hunger = Math.min(100, player.hunger + props.hungerRestoration);
   }
-  
+
   // 口渴值变化
   if (props.thirstRestoration) {
     player.thirst = Math.min(100, player.thirst + props.thirstRestoration);
   }
-  
+
   // 能量变化
   if (props.energyEffect) {
     player.energy = Math.min(100, player.energy + props.energyEffect);
   }
-  
+
   // 状态效果
   if (props.statusEffects) {
     props.statusEffects.forEach(effect => {
       applyStatusEffect(player, effect);
     });
   }
-  
+
   // 生成描述
   const description = generateConsumptionDescription(resourceId, props);
-  
+
   return {
     success: true,
     message: description,
@@ -872,26 +872,26 @@ function attemptBuilding(
   position: Position
 ): BuildingResult {
   const recipe = getBuildingRecipe(buildingRecipeId);
-  
+
   // 检查材料
   const missingMaterials = checkBuildingMaterials(recipe.materials, inventory);
   if (missingMaterials.length > 0) {
-    return { 
-      success: false, 
-      message: `缺少建造材料: ${missingMaterials.map(m => `${m.name} x${m.missing}`).join(', ')}` 
+    return {
+      success: false,
+      message: `缺少建造材料: ${missingMaterials.map(m => `${m.name} x${m.missing}`).join(', ')}`
     };
   }
-  
+
   // 检查工具
   // 检查位置约束
   // 检查能量
-  
+
   // 消耗材料
   consumeBuildingMaterials(recipe.materials, inventory);
-  
+
   // 开始建造过程(可能是即时或分阶段)
   const building = createBuilding(recipe, position, player.id);
-  
+
   return {
     success: true,
     message: `你开始建造${recipe.name}。`,
@@ -988,17 +988,17 @@ interface FlowCondition {
    资源: 木材
    传输率: 5/分钟
    状态: 正常传输中
-   
+
 2. 木材存储箱 -> 自动木板加工机
    资源: 木材
    传输率: 4/分钟
    状态: 正常传输中
-   
+
 3. 自动木板加工机 -> 木板存储箱
    资源: 木板
    传输率: 6/分钟
    状态: 正常传输中
-   
+
 4. 自动木板加工机 -> 锯末收集器
    资源: 锯末
    传输率: 2/分钟
@@ -1100,4 +1100,4 @@ const resourceBaseGenerationRate: Record<ResourceScarcity, number> = {
 - **工厂建设游戏**的自动化资源处理链
 - **模拟经营游戏**的资源经济平衡
 - **文字MUD游戏**的资源描述系统
-- **Roguelike游戏**的资源随机性与风险管理 
+- **Roguelike游戏**的资源随机性与风险管理

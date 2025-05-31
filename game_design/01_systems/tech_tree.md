@@ -158,7 +158,7 @@ interface ResearchPointSystem {
   types: ResearchPointType[];
   pools: Record<string, number>; // 类型ID -> 当前数量
   generation: Record<string, GenerationMethod[]>; // 类型ID -> 生成方法
-  
+
   generate(type: string, method: string, amount: number): void;
   consume(type: string, amount: number): boolean;
   getGenerationRate(type: string): number;
@@ -357,7 +357,7 @@ interface TechPersistenceSystem {
   carryOverTechs: Map<string, number>; // 技术ID -> 保留进度百分比
   forgettingRate: number; // 遗忘速率
   memoryTriggers: MemoryTrigger[]; // 触发记忆恢复的条件
-  
+
   calculatePersistence(techId: string): number;
   triggerMemory(trigger: MemoryTriggerType, data: any): void;
   applyPersistentKnowledge(newGameState: GameState): void;
@@ -378,7 +378,7 @@ interface FatePointSystem {
   lifetime: number; // 累计获取的命运点
   earnRates: Record<FateSourceType, number>; // 来源类型 -> 获取率
   spentRecords: FateSpendRecord[]; // 消费记录
-  
+
   earn(amount: number, source: FateSourceType): void;
   spend(amount: number, purpose: FatePurposeType): boolean;
   getUpgradeLevel(upgradeId: string): number;
@@ -408,7 +408,7 @@ interface ResearchArchive {
   partialResearch: PartialResearchRecord[];
   discoveredTechs: Set<string>; // 发现但未研究的技术
   researchNotes: Map<string, ResearchNote[]>; // 技术ID -> 研究笔记
-  
+
   recordCompletion(techId: string, gameTime: number): void;
   savePartialProgress(techId: string, progress: number): void;
   retrieveProgress(techId: string): number;
@@ -770,4 +770,4 @@ MVP之后将按优先级实现：
 | 高级实验室 | 1-4 | 2.0× | 大量电力, 冷却液 | 自动实验, 样本复制 |
 | 奥术研究站 | 0-5 (奥术) | 3.0× (奥术) | 大量电力, 异常精华 | 异常分析, 理智屏障 |
 | 量子研究中心 | 3-5 | 4.0× | 超大量电力, 量子材料 | 研究加速, 平行研究 |
-``` 
+```

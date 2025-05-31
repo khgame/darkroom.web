@@ -36,7 +36,7 @@ interface AutomationComponent extends BuildingComponent {
   controlInputs: ControlInput[];
   controlOutputs: ControlOutput[];
   updateInterval: number; // 更新频率(毫秒)
-  
+
   initialize(): void;
   update(deltaTime: number): void;
   activate(): boolean;
@@ -75,7 +75,7 @@ interface Extractor extends AutomationComponent {
   extractionRange: number; // 作用范围
   efficiencyModifiers: Record<string, number>; // 效率修改因素
   storage: ItemStorage; // 内部存储
-  
+
   extract(deltaTime: number): number;
   canExtract(): boolean;
 }
@@ -99,7 +99,7 @@ interface Crafter extends AutomationComponent {
   inputStorage: ItemStorage; // 输入存储
   outputStorage: ItemStorage; // 输出存储
   qualityModifiers: Record<string, number>; // 质量修改因素
-  
+
   setCraftingRecipe(recipeId: string): boolean;
   craft(deltaTime: number): boolean;
   canCraft(): boolean;
@@ -123,7 +123,7 @@ interface Transporter extends AutomationComponent {
   filters: ItemFilter[]; // 物品过滤器
   sourcePriority: PriorityLevel; // 提取优先级
   targetPriority: PriorityLevel; // 放置优先级
-  
+
   connectSource(sourceId: string): boolean;
   connectTarget(targetId: string): boolean;
   transport(deltaTime: number): number;
@@ -154,7 +154,7 @@ interface AutomatedStorage extends AutomationComponent {
   storagePriorities: Record<string, number>; // 物品ID -> 优先级
   filters: ItemFilter[]; // 物品过滤器
   outputMode: OutputMode; // 输出模式
-  
+
   store(itemId: string, amount: number): number;
   retrieve(itemId: string, amount: number): number;
   getPriority(itemId: string): number;
@@ -187,7 +187,7 @@ interface EnergyGenerator extends AutomationComponent {
   fuelEfficiency: number; // 燃料效率
   currentFuel: number; // 当前燃料量
   maxFuel: number; // 最大燃料容量
-  
+
   generateEnergy(deltaTime: number): number;
   addFuel(fuelId: string, amount: number): number;
   getFuelBurnTime(fuelId: string): number;
@@ -219,7 +219,7 @@ interface ComponentConnection {
   transferRate: number; // 传输速率
   filters: Filter[]; // 传输过滤器
   isEnabled: boolean; // 是否启用
-  
+
   transfer(deltaTime: number): TransferResult;
   enableConnection(): void;
   disableConnection(): void;
@@ -253,7 +253,7 @@ interface LogisticsNetwork {
   networkType: LogisticsNetworkType; // 网络类型
   capacity: number; // 总容量
   throughput: number; // 总吞吐量
-  
+
   addNode(node: LogisticsNode): boolean;
   removeNode(nodeId: string): boolean;
   createConnection(sourceId: string, targetId: string): LogisticsConnection;
@@ -342,7 +342,7 @@ interface EnergySystem {
   generators: EnergyGenerator[];
   consumers: EnergyConsumer[];
   storage: EnergyStorage[];
-  
+
   updateEnergyFlow(deltaTime: number): void;
   createNetwork(): EnergyNetwork;
   mergeNetworks(networkIds: string[]): EnergyNetwork;
@@ -358,7 +358,7 @@ interface EnergyNetwork {
   currentConsumption: number; // 当前消耗/秒
   storedEnergy: number; // 存储的能量
   maxStorage: number; // 最大存储量
-  
+
   distributeEnergy(deltaTime: number): DistributionResult;
   addNode(node: EnergyNode): boolean;
   calculateEfficiency(): number; // 0-1, 网络效率
@@ -381,7 +381,7 @@ interface EnergyProducer {
   currentProductionRate: number; // 当前产出率
   efficiency: number; // 效率(0-1)
   operationalStatus: OperationalStatus;
-  
+
   produceEnergy(deltaTime: number): number;
   getMaxProduction(): number;
   setOutputLevel(level: number): void; // 0-1
@@ -393,7 +393,7 @@ interface EnergyConsumer {
   currentConsumptionRate: number; // 当前消耗率
   priorityLevel: number; // 优先级(0-100)
   requiredConsumptionLevel: number; // 最低需求比例
-  
+
   consumeEnergy(amount: number): number;
   handleEnergyShortage(availableRatio: number): void;
 }
@@ -415,7 +415,7 @@ interface EnergyStorage {
   maxInputRate: number; // 最大输入率/秒
   maxOutputRate: number; // 最大输出率/秒
   efficiency: number; // 存储效率(0-1)
-  
+
   storeEnergy(amount: number): number;
   retrieveEnergy(amount: number): number;
   getAvailableCapacity(): number;
@@ -468,7 +468,7 @@ interface ControlSystem {
   signals: Signal[];
   conditions: Condition[];
   actions: Action[];
-  
+
   processControlCycle(deltaTime: number): void;
   registerController(controller: Controller): void;
   createSignalConnection(sourceId: string, targetId: string): void;
@@ -480,7 +480,7 @@ interface Controller extends AutomationComponent {
   outputs: ControlOutput[];
   conditions: Condition[];
   actions: Action[];
-  
+
   processInputs(): void;
   evaluateConditions(): boolean;
   executeActions(): void;
@@ -513,7 +513,7 @@ interface Condition {
   threshold: number;
   compareOperator: CompareOperator;
   logicOperator?: LogicOperator; // 与其他条件的逻辑关系
-  
+
   evaluate(): boolean;
   getDescription(): string;
 }
@@ -524,7 +524,7 @@ interface Action {
   targets: string[]; // 目标组件IDs
   parameters: Record<string, any>;
   executionDelay: number; // 延迟执行时间
-  
+
   execute(): ActionResult;
   getDescription(): string;
 }
@@ -606,7 +606,7 @@ interface Signal {
   source: string; // 源组件ID
   targets: string[]; // 目标组件IDs
   priority: number; // 优先级
-  
+
   transmit(): TransmissionResult;
   updateValue(newValue: number | boolean | string): void;
 }
@@ -635,7 +635,7 @@ interface SignalProcessor extends AutomationComponent {
   outputSignals: Signal[];
   processingFunction: ProcessingFunctionType;
   processingParameters: Record<string, any>;
-  
+
   processSignals(): Signal[];
   configureProcessor(config: ProcessorConfig): void;
 }
@@ -671,7 +671,7 @@ interface AutomationTemplate {
   connections: TemplateConnection[];
   controlLogic: TemplateLogic;
   resourceRequirements: Record<string, number>;
-  
+
   instantiate(position: Vector2): AutomationSystem;
   estimatePerformance(): PerformanceEstimate;
   validateRequirements(): ValidationResult;
@@ -696,7 +696,7 @@ interface Blueprint {
   dimensions: Vector2;
   requiredResearch: string[]; // 需要的研究IDs
   tags: string[]; // 分类标签
-  
+
   place(position: Vector2): PlacementResult;
   rotate(degrees: number): void;
   mirror(): void;

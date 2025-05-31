@@ -138,7 +138,7 @@ interface FatigueComponent extends Component {
 interface ComfortComponent extends Component {
   baseValue: number;
   environmentModifiers: ComfortModifier[];
-  
+
   calculateTotal(): number;
 }
 
@@ -461,7 +461,7 @@ interface DayNightCycle {
   totalDayLength: number; // 秒
   timeOfDay: number; // 0-1，0=午夜，0.5=正午
   moonPhase: MoonPhase;
-  
+
   getAmbientLight(): number; // 环境光强度
   getDaylightFactor(): number; // 日照因子
   isBetween(startTime: number, endTime: number): boolean; // 时间检查
@@ -621,4 +621,4 @@ MVP之后将按优先级实现：
 | 适宜(15°C至25°C) | 无效果 | 不需要 |
 | 温暖(25°C至35°C) | 口渴增长+10% | 阴凉处，轻便衣物 |
 | 炎热(35°C至45°C) | 每分钟-1生命值，口渴+30% | 冷却系统，特殊服装 |
-| 酷热(>45°C) | 每分钟-3生命值，口渴+50% | 高级冷却系统，避难所 | 
+| 酷热(>45°C) | 每分钟-3生命值，口渴+50% | 高级冷却系统，避难所 |

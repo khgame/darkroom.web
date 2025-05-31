@@ -92,8 +92,8 @@ interface TextEntry {
   "weight": 1.5,
   "cooldown": 50,
   "context": "location_enter",
-  "createdAt": "2023-05-15T10:30:00Z",
-  "updatedAt": "2023-05-15T10:30:00Z"
+  "createdAt": "2000-01-01T00:00:00Z",
+  "updatedAt": "2000-01-01T00:00:00Z"
 }
 ```
 
@@ -241,31 +241,31 @@ class TextSelector {
 function selectContextualText(category: string, context: GameContext): string {
   // 1. 获取类别下所有文本
   const allTexts = textDatabase.getByCategory(category);
-  
+
   // 2. 过滤符合当前上下文条件的文本
-  const validTexts = allTexts.filter(text => 
+  const validTexts = allTexts.filter(text =>
     evaluateConditions(text.conditions, context)
   );
-  
+
   // 3. 排除最近使用过的文本
-  const freshTexts = validTexts.filter(text => 
+  const freshTexts = validTexts.filter(text =>
     !context.recentlyUsedTexts.includes(text.id)
   );
-  
+
   // 4. 应用权重调整
   const weightedTexts = applyContextualWeights(freshTexts, context);
-  
+
   // 5. 加权随机选择
   const selectedText = weightedRandom(weightedTexts);
-  
+
   // 6. 记录已使用
   context.recentlyUsedTexts.push(selectedText.id);
   if (context.recentlyUsedTexts.length > MAX_HISTORY) {
     context.recentlyUsedTexts.shift();
   }
-  
+
   // 7. 如果是文本数组，随机选择一个变体
-  return Array.isArray(selectedText.text) 
+  return Array.isArray(selectedText.text)
     ? selectedText.text[Math.floor(Math.random() * selectedText.text.length)]
     : selectedText.text;
 }
@@ -452,7 +452,7 @@ function generateWeatherDescription(weather: WeatherType): string {
 function getResourceDescription(resourceId: string, context: GameContext): string {
   const resource = resources.get(resourceId);
   const baseDescription = resource.description;
-  
+
   // 根据玩家知识调整描述详细程度
   if (context.playerKnowledge[resourceId] < 0.3) {
     return baseDescription.basic; // 基础描述
@@ -471,7 +471,7 @@ function getResourceDescription(resourceId: string, context: GameContext): strin
 ```typescript
 function getLocationDescription(locationId: string, visitCount: number): string {
   const location = locations.get(locationId);
-  
+
   if (visitCount === 0) {
     return location.description.firstVisit; // 首次访问
   } else if (visitCount < 3) {
@@ -523,14 +523,14 @@ function getLocationDescription(locationId: string, visitCount: number): string 
 function generateStatusChangeText(statusType: StatusType, oldValue: number, newValue: number): string {
   const delta = newValue - oldValue;
   const statusTexts = textContent.getCategory(`status.${statusType}`);
-  
+
   let severityTag: string;
   if (Math.abs(delta) < 10) severityTag = "minor";
   else if (Math.abs(delta) < 30) severityTag = "moderate";
   else severityTag = "major";
-  
+
   let directionTag = delta > 0 ? "increase" : "decrease";
-  
+
   return textSelector.select({
     category: `status.${statusType}`,
     tags: [directionTag, severityTag],
@@ -555,7 +555,7 @@ function handleEventDescription(event: GameEvent): string {
     tags: event.tags,
     context: event.data
   });
-  
+
   // 添加结果描述
   if (event.results && event.results.length > 0) {
     const resultTexts = event.results.map(result => {
@@ -565,10 +565,10 @@ function handleEventDescription(event: GameEvent): string {
         context: result.data
       });
     });
-    
+
     description += "\n\n" + resultTexts.join("\n");
   }
-  
+
   return description;
 }
 ```
@@ -580,7 +580,7 @@ function handleEventDescription(event: GameEvent): string {
 ```typescript
 function generateAchievementText(achievementId: string): string {
   const achievement = achievements.get(achievementId);
-  
+
   return textTemplates.render("achievement.unlocked", {
     name: achievement.name,
     description: achievement.description,
@@ -706,4 +706,4 @@ function generateAchievementText(achievementId: string): string {
 - 风格连贯性确认
 - 变量引用完整性
 - 条件逻辑正确性
-- 上下文适应性评估 
+- 上下文适应性评估

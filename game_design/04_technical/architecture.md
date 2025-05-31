@@ -102,7 +102,7 @@ interface GridCell {
 
 class WorldGrid {
   private cells: Map<string, GridCell>; // 稀疏存储
-  
+
   // 核心方法
   getCell(x: number, y: number): GridCell;
   getEntitiesAt(x: number, y: number): Entity[];
@@ -130,7 +130,7 @@ class WorldGrid {
 class TextContentManager {
   private textResources: Map<string, TextResource>;
   private templates: Map<string, TextTemplate>;
-  
+
   // 核心方法
   getTextResource(id: string, context?: object): string;
   formatTemplate(templateId: string, params: object): string;
@@ -196,7 +196,7 @@ interface GameState {
 #### 2.5.2 状态更新流程
 
 ```
-User Action -> Dispatch Action -> Middleware -> Reducer -> 
+User Action -> Dispatch Action -> Middleware -> Reducer ->
 New State -> UI Update
 ```
 
@@ -213,7 +213,7 @@ New State -> UI Update
 ```typescript
 class EventBus {
   private listeners: Map<EventType, Set<EventListener>>;
-  
+
   subscribe(type: EventType, listener: EventListener): () => void;
   publish(event: GameEvent): void;
 }
@@ -517,4 +517,4 @@ class WorldGenerator {
 - Redux状态管理最佳实践
 - ECS架构在文字游戏中的应用
 - 游戏状态序列化标准
-- TypeScript编码规范 
+- TypeScript编码规范
